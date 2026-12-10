@@ -1,6 +1,7 @@
 import { parseLayout } from '@/lib/quoteLayout';
 import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
+import { useQuoteViewAttribution } from '@/hooks/useQuoteViewAttribution';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -39,6 +40,7 @@ const fmt = (v: number) => Number(v).toLocaleString('pt-PT', { style: 'currency'
 
 export default function PublicQuote() {
   const { token } = useParams();
+  const { search } = useLocation();
   const [quote, setQuote] = useState<PublicQuote | null>(null);
   const [loading, setLoading] = useState(true);
   const [responding, setResponding] = useState<'accept' | 'reject' | null>(null);
@@ -46,6 +48,7 @@ export default function PublicQuote() {
   const [done, setDone] = useState<'aceite' | 'rejeitado' | null>(null);
   const downloadBtnRef = useRef<HTMLButtonElement | null>(null);
   const [showFloatingDownload, setShowFloatingDownload] = useState(false);
+  useQuoteViewAttribution(token, !loading && Boolean(quote), search);
 
   useEffect(() => {
     const el = downloadBtnRef.current;

@@ -41,6 +41,7 @@ import {
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import { duplicateQuote } from '@/lib/duplicateQuote';
+import { buildQuoteShareUrl } from '@/lib/quoteSharing';
 import {
   expandInstallments,
   isWithinMonth,
@@ -135,7 +136,7 @@ export default function AppQuotes() {
 
   const copyLink = async (q: QuoteRow) => {
     if (!q.public_token) return toast.error('Sem link público.');
-    const url = `${window.location.origin}/q/${q.public_token}`;
+    const url = buildQuoteShareUrl(window.location.origin, q.public_token, 'copy_link');
     try {
       await navigator.clipboard.writeText(url);
       toast.success('Link copiado.');
@@ -146,14 +147,14 @@ export default function AppQuotes() {
 
   const shareWhatsapp = (q: QuoteRow) => {
     if (!q.public_token) return toast.error('Sem link público.');
-    const url = `${window.location.origin}/q/${q.public_token}`;
+    const url = buildQuoteShareUrl(window.location.origin, q.public_token, 'whatsapp');
     const text = encodeURIComponent(`Olá! Aqui está o orçamento «${q.title}»: ${url}`);
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
 
   const shareEmail = (q: QuoteRow) => {
     if (!q.public_token) return toast.error('Sem link público.');
-    const url = `${window.location.origin}/q/${q.public_token}`;
+    const url = buildQuoteShareUrl(window.location.origin, q.public_token, 'email');
     const subject = encodeURIComponent(`Orçamento: ${q.title}`);
     const body = encodeURIComponent(`Olá,\n\nSegue o orçamento «${q.title}»:\n${url}\n\nObrigado!`);
     window.location.href = `mailto:?subject=${subject}&body=${body}`;

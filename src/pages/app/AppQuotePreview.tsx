@@ -14,6 +14,7 @@ import {
 import { ArrowLeft, Download, Mail, Loader2, Printer, MessageCircle, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { vatLabel } from '@/lib/vat';
+import { buildQuoteShareUrl } from '@/lib/quoteSharing';
 import {
   buildQuoteHtml,
   loadBrand,
@@ -130,7 +131,7 @@ export default function AppQuotePreview() {
 
   const clientPhone = (quote?.client_snapshot as any)?.phone;
   const hasPhone = Boolean(clientPhone && String(clientPhone).replace(/\D/g, '').length >= 6);
-  const publicUrl = quote ? `${window.location.origin}/q/${quote.public_token}` : '';
+  const publicUrl = quote?.public_token ? buildQuoteShareUrl(window.location.origin, quote.public_token, 'whatsapp') : '';
 
   const handleSendByWhatsApp = () => {
     if (!quote) return;

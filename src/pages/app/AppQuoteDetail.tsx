@@ -34,6 +34,7 @@ import {
 import { toast } from 'sonner';
 import { buildQuoteHtml, loadBrand, openPrintWindow, type QuoteRenderData } from '@/lib/quotePdf';
 import { duplicateQuote } from '@/lib/duplicateQuote';
+import { buildQuoteShareUrl } from '@/lib/quoteSharing';
 
 import { type PaymentTerms, DEFAULT_PAYMENT_TERMS } from '@/lib/paymentTerms';
 import { vatLabel } from '@/lib/vat';
@@ -256,7 +257,7 @@ export default function AppQuoteDetail() {
     const subject = encodeURIComponent(`${quote.title} — ${(quote.company_snapshot as any)?.name || ''}`);
     const body = encodeURIComponent(
       `${messageBody || `Olá,\n\nSegue em anexo o orçamento solicitado.`}\n\n` +
-      `Pode ver e responder ao orçamento aqui:\n${publicUrl}\n\n` +
+      `Pode ver e responder ao orçamento aqui:\n${buildQuoteShareUrl(window.location.origin, quote.public_token, 'email')}\n\n` +
       `Obrigado.`
     );
     window.location.href = `mailto:${encodeURIComponent(recipient)}?subject=${subject}&body=${body}`;
@@ -273,7 +274,7 @@ export default function AppQuoteDetail() {
     const text = encodeURIComponent(
       `Olá${clientName ? ` ${clientName}` : ''},\n\n` +
       `Segue o orçamento «${quote.title}»${companyName ? ` da ${companyName}` : ''}.\n` +
-      `Pode ver e responder aqui: ${publicUrl}\n\n` +
+      `Pode ver e responder aqui: ${buildQuoteShareUrl(window.location.origin, quote.public_token, 'whatsapp')}\n\n` +
       `Obrigado.`
     );
     // Portuguese numbers without country code → prefix 351
@@ -291,8 +292,8 @@ export default function AppQuoteDetail() {
   };
 
   const copyLink = async () => {
-    if (!publicUrl) return;
-    await navigator.clipboard.writeText(publicUrl);
+    if (!quote?.public_token) return;
+    await navigator.clipboard.writeText(buildQuoteShareUrl(window.location.origin, quote.public_token, 'copy_link'));
     toast.success('Link copiado.');
   };
 

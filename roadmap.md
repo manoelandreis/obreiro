@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Add channel-specific UTM links to quote sharing and consent-aware public-view attribution; verify sharing and tracking.
 - [x] Show payment percentages beside the heading and open new custom payment fields within the section.
 - [x] Align shared quote PDF with the online service rows, totals and payments.
 - [x] Apply each example's two brand colours and regenerate all three PDFs/previews.

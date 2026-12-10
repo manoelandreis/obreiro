@@ -76,7 +76,7 @@ body { font-family: 'Inter', Arial, sans-serif; color: var(--ink); font-size: 12
 .co h1 { font-family: 'Poppins', sans-serif; font-size: 18px; font-weight: 600; line-height: 28px; }
 .co p { font-size: 10px; opacity: .8; }
 .ref { text-align: right; } .ref .label { color: #fff; opacity: .8; } .ref .code { font-family: ui-monospace, monospace; font-size: 13px; }
-.facts { margin: -44px 48px 0; background: #fff; border-radius: 10px; box-shadow: 0 4px 16px rgba(15,27,42,.10); display: grid; grid-template-columns: repeat(4,1fr); padding: 19px 9px; }
+.facts { margin: -44px 48px 0; background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; display: grid; grid-template-columns: repeat(4,1fr); padding: 19px 9px; }
 .facts > div { padding: 0 16px; } .facts > div + div { border-left: 1px solid var(--line); }
 .facts b { display: block; font-size: 11px; font-weight: 600; }
 .body { padding: 28px 48px 0; }

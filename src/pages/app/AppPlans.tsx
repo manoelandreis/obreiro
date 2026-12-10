@@ -100,7 +100,7 @@ export default function AppPlans() {
               key={plan.tier}
               className={
                 plan.highlighted
-                  ? 'border-primary shadow-lg relative'
+                  ? 'border-primary relative'
                   : 'relative'
               }
             >

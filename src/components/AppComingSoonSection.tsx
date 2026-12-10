@@ -38,7 +38,7 @@ export default function AppComingSoonSection() {
     <section className="py-20 bg-secondary/30">
       <div className="container mx-auto px-4 max-w-6xl">
         <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 rounded-full border bg-card px-4 py-1.5 text-sm text-muted-foreground mb-4 shadow-sm">
+          <div className="inline-flex items-center gap-2 rounded-full border bg-card px-4 py-1.5 text-sm text-muted-foreground mb-4">
             <Smartphone className="h-4 w-4 text-primary" />
             <span>Em desenvolvimento</span>
           </div>
@@ -52,7 +52,7 @@ export default function AppComingSoonSection() {
 
         <div className="grid md:grid-cols-2 gap-10 items-start">
           {/* Left — Mockup */}
-          <div className="rounded-2xl overflow-hidden shadow-xl bg-[#e8ddd0]">
+          <div className="rounded-2xl overflow-hidden border bg-[#e8ddd0]">
             <img
               src={appPreviewMockup}
               alt="Preview da app Obreiro"
@@ -72,7 +72,7 @@ export default function AppComingSoonSection() {
                 onOpenChange={(open) => setOpenIndex(open ? idx : -1)}
               >
                 <div
-                  className={`rounded-xl border bg-card shadow-sm overflow-hidden border-t-4 ${feature.color} transition-shadow hover:shadow-md`}
+                  className={`rounded-xl border bg-card overflow-hidden border-t-4 ${feature.color}`}
                 >
                   <CollapsibleTrigger className="flex items-center justify-between w-full px-5 py-4 text-left">
                     <span className="font-heading font-semibold text-base text-foreground">

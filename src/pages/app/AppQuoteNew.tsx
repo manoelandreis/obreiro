@@ -507,7 +507,7 @@ export default function AppQuoteNew() {
       )}
 
       <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] md:bottom-4 z-20">
-        <Card className="shadow-lg">
+        <Card>
           <CardContent className="py-3 flex items-center justify-between gap-4">
             <div className="min-w-0">
               <div className="text-xs text-muted-foreground">Subtotal {fmt(subtotal)} · IVA ({vatRate(vatRegime)}%) {fmt(iva)}</div>

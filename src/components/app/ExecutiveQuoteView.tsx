@@ -43,7 +43,7 @@ export function ExecutiveQuoteView({ quote, logoUrl }: Props) {
   return (
     <div className="space-y-5">
       {/* Header + facts */}
-      <div className="rounded-xl overflow-hidden bg-card shadow-sm border">
+      <div className="rounded-xl overflow-hidden bg-card border">
         <div className="bg-brand-dark text-brand-dark-foreground px-6 sm:px-10 pt-8 pb-16 flex flex-wrap justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             {logoUrl && cs.logo_path && (
@@ -60,7 +60,7 @@ export function ExecutiveQuoteView({ quote, logoUrl }: Props) {
             <div className="font-mono text-sm">{ref}</div>
           </div>
         </div>
-        <div className="-mt-10 mx-4 sm:mx-10 bg-card rounded-lg shadow-md grid grid-cols-2 sm:grid-cols-4 py-4 gap-y-3">
+        <div className="-mt-10 mx-4 sm:mx-10 bg-card rounded-lg border grid grid-cols-2 sm:grid-cols-4 py-4 gap-y-3">
           {[
             ['Data', fmtDate(quote.created_at)],
             ['Validade', fmtDate(quote.expires_at)],
@@ -135,7 +135,7 @@ export function ExecutiveQuoteView({ quote, logoUrl }: Props) {
       </div>
 
       {/* Services detail */}
-      <div className="rounded-xl bg-card shadow-sm border px-6 sm:px-10 py-8">
+      <div className="rounded-xl bg-card border px-6 sm:px-10 py-8">
         <Label accent>Detalhe dos serviços</Label>
         <h2 className="font-heading text-lg font-semibold">{quote.title}</h2>
         <div className="space-y-4 mt-4">

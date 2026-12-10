@@ -380,7 +380,7 @@ export default function PublicQuote() {
         <Button
           ref={downloadBtnRef}
           onClick={handleDownloadPdf}
-          className="w-full h-12 gap-2 bg-accent hover:bg-accent/90 text-white shadow-sm"
+          className="w-full h-12 gap-2 bg-accent hover:bg-accent/90 text-white"
         >
           <Download className="h-4 w-4" />
           Descarregar PDF

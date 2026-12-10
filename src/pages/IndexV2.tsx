@@ -52,7 +52,7 @@ const SHOW_QUOTE_BUILDER: boolean = false;
 // ── Logo mark ──
 const LogoMark = ({ size = 32 }: { size?: number }) => (
   <div
-    className="rounded-[10px] shadow-accent-glow overflow-hidden"
+    className="rounded-[10px] overflow-hidden"
     style={{ width: size, height: size }}
   >
     <img src={obreiroLogo.url} alt="Obreiro" className="w-full h-full object-contain" />
@@ -356,7 +356,7 @@ export default function IndexV2() {
                   href={quote.pdf}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative block rounded-2xl bg-card border border-border overflow-hidden shadow-soft hover:shadow-lg transition-all"
+                  className="group relative block rounded-2xl bg-card border border-border overflow-hidden transition-colors hover:border-accent/50"
                   aria-label={`Ver orçamento ${quote.title} no navegador`}
                 >
                   <div className="aspect-square overflow-hidden bg-secondary/50">
@@ -368,7 +368,7 @@ export default function IndexV2() {
                     />
                   </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-foreground/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                  <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-background/95 backdrop-blur px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground shadow-sm">
+                  <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-background/95 backdrop-blur px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground">
                     <FileText className="h-3 w-3 text-accent" /> PDF
                   </span>
                 </a>
@@ -429,7 +429,7 @@ export default function IndexV2() {
 
           <div className="space-y-3">
             {/* ── Company ── */}
-            <Card className="shadow-soft border-border">
+            <Card className="border-border">
               <button onClick={() => toggleSection('company')} className="w-full text-left">
                 <CardHeader className="flex flex-row items-center justify-between cursor-pointer py-4">
                   <CardTitle className="flex items-center gap-2 text-base font-heading">
@@ -456,7 +456,7 @@ export default function IndexV2() {
             </Card>
 
             {/* ── Client ── */}
-            <Card className="shadow-soft border-border">
+            <Card className="border-border">
               <button onClick={() => toggleSection('client')} className="w-full text-left">
                 <CardHeader className="flex flex-row items-center justify-between cursor-pointer py-4">
                   <CardTitle className="flex items-center gap-2 text-base font-heading">
@@ -478,7 +478,7 @@ export default function IndexV2() {
             </Card>
 
             {/* ── Services ── */}
-            <Card className="shadow-soft border-border">
+            <Card className="border-border">
               <button onClick={() => toggleSection('services')} className="w-full text-left">
                 <CardHeader className="flex flex-row items-center justify-between cursor-pointer py-4">
                   <CardTitle className="flex items-center gap-2 text-base font-heading">
@@ -567,7 +567,7 @@ export default function IndexV2() {
             </Card>
 
             {/* ── Payment ── */}
-            <Card className="shadow-soft border-border">
+            <Card className="border-border">
               <button onClick={() => toggleSection('payment')} className="w-full text-left">
                 <CardHeader className="flex flex-row items-center justify-between cursor-pointer py-4">
                   <CardTitle className="flex items-center gap-2 text-base font-heading">
@@ -593,7 +593,7 @@ export default function IndexV2() {
             </Card>
 
             {/* ── Notes ── */}
-            <Card className="shadow-soft border-border">
+            <Card className="border-border">
               <button onClick={() => toggleSection('notes')} className="w-full text-left">
                 <CardHeader className="flex flex-row items-center justify-between cursor-pointer py-4">
                   <CardTitle className="flex items-center gap-2 text-base font-heading">
@@ -610,7 +610,7 @@ export default function IndexV2() {
             </Card>
 
             {/* ── Totals Bar ── */}
-            <Card className="bg-brand-dark text-brand-dark-foreground border border-brand-dark ring-1 ring-brand-dark-foreground/5 shadow-lg">
+            <Card className="bg-brand-dark text-brand-dark-foreground border border-brand-dark ring-1 ring-brand-dark-foreground/5">
               <CardContent className="pt-6">
                 <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                   <div className="space-y-0.5 text-sm text-center md:text-left text-brand-dark-foreground/70">
@@ -640,7 +640,7 @@ export default function IndexV2() {
 
             {/* ── Preview ── */}
             {showPreview && (
-              <Card className="shadow-soft border-border">
+              <Card className="border-border">
                 <CardContent className="pt-6">
                   <div ref={printRef}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 24, borderBottom: '3px solid #1B3A5C', paddingBottom: 16 }}>
@@ -797,7 +797,7 @@ export default function IndexV2() {
               { icon: Sparkles, title: 'Profissional', desc: 'O seu logo, as suas cores e os seus termos. Cada orçamento chega ao cliente com a sua marca e um aspeto que inspira confiança.' },
               { icon: ClipboardList, title: 'Organizado', desc: 'Clientes, trabalhos, pagamentos e estado de cada orçamento num só lugar. Saiba sempre o que está aprovado e o que falta cobrar.' },
             ].map((item) => (
-              <div key={item.title} className="rounded-2xl border border-border bg-card p-6 shadow-soft">
+              <div key={item.title} className="rounded-2xl border border-border bg-card p-6">
                 <div className="h-10 w-10 rounded-xl bg-accent-soft flex items-center justify-center mb-4">
                   <item.icon className="h-5 w-5 text-accent" strokeWidth={1.5} />
                 </div>
@@ -830,7 +830,7 @@ export default function IndexV2() {
               { icon: ShieldCheck, title: 'Dados protegidos', desc: 'O orçamento só é guardado quando decide enviá-lo. Ligações encriptadas e alojamento seguro para toda a sua informação.' },
               { icon: Download, title: 'Sempre no seu controlo', desc: 'Exporte ou elimine os seus dados a qualquer momento. Sem prisões, sem letras pequenas — saída livre quando quiser.' },
             ].map((item) => (
-              <div key={item.title} className="rounded-2xl border border-border bg-card p-6 shadow-soft">
+              <div key={item.title} className="rounded-2xl border border-border bg-card p-6">
                 <div className="h-10 w-10 rounded-xl bg-accent-soft flex items-center justify-center mb-4">
                   <item.icon className="h-5 w-5 text-accent" strokeWidth={1.5} />
                 </div>
@@ -878,7 +878,7 @@ export default function IndexV2() {
               <AccordionItem
                 key={i}
                 value={`item-${i}`}
-                className="rounded-xl border border-border bg-card px-6 shadow-sm data-[state=open]:shadow-soft"
+                className="rounded-xl border border-border bg-card px-6"
               >
                 <AccordionTrigger className="text-left font-heading font-semibold text-sm text-foreground hover:no-underline py-4">
                   {item.q}

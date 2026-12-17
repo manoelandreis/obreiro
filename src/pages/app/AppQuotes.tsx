@@ -126,6 +126,8 @@ export default function AppQuotes() {
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
   const [search, setSearch] = useState('');
   const [loaded, setLoaded] = useState(false);
+  // Pagamentos recebidos por orçamento. `null` enquanto a coluna não existir na base de dados.
+  const [received, setReceived] = useState<Record<string, unknown> | null>(null);
   const [period, setPeriod] = useState<PeriodKey>('month');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos');
   const [page, setPage] = useState(1);
@@ -141,6 +143,13 @@ export default function AppQuotes() {
       .order('created_at', { ascending: false });
     if (data) setQuotes(data as any);
     setLoaded(true);
+    // Consulta à parte: se a migração ainda não foi aplicada, a lista continua a funcionar.
+    const { data: pay, error: payErr } = await supabase
+      .from('app_quotes')
+      .select('id, payments_received');
+    setReceived(
+      payErr || !pay ? null : Object.fromEntries(pay.map((r) => [r.id, r.payments_received])),
+    );
   };
   useEffect(() => {
     if (user) void load();
@@ -215,7 +224,14 @@ export default function AppQuotes() {
 
   const range = useMemo(() => periodRange(period), [period]);
   const tracking = useMemo(() => computeTracking(quotes, range), [quotes, range]);
-  const receivables = useMemo(() => computeReceivables(quotes, range), [quotes, range]);
+  const receivables = useMemo(
+    () =>
+      computeReceivables(
+        quotes.map((q) => ({ ...q, payments_received: received?.[q.id] })),
+        range,
+      ),
+    [quotes, range, received],
+  );
 
   // Compute payment-due days for an accepted quote (oldest overdue installment)
   const paymentDueDays = (q: QuoteRow): number | null => {
@@ -330,7 +346,7 @@ export default function AppQuotes() {
                 key="receivables"
                 approved={receivables.approved}
                 open={receivables.open}
-                received={null}
+                received={received ? receivables.received : null}
               />,
             ]}
           </WidgetCarousel>

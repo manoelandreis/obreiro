@@ -28,15 +28,17 @@ import { QuoteAttachments } from '@/components/app/QuoteAttachments';
 import { QuoteWorkView } from '@/components/app/QuoteWorkView';
 import { FeatureGate } from '@/components/app/FeatureGate';
 import {
-  ArrowLeft, Download, Mail, Copy, CopyPlus, History, Sparkles, Loader2, ExternalLink,
-  ChevronDown, Eye, EyeOff, MessageCircle, ImagePlus, Check, MoreHorizontal, Pencil,
+  Download, Mail, Copy, CopyPlus, History, Sparkles, Loader2, ExternalLink,
+  ChevronDown, Eye, EyeOff, MessageCircle, ImagePlus, Check, MoreHorizontal, Pencil, Trash2,
 } from 'lucide-react';
+import { PageHeader } from '@/components/app/PageHeader';
+import { parseReceived, toggleReceived } from '@/lib/paymentsReceived';
 import { toast } from 'sonner';
 import { buildQuoteHtml, loadBrand, openPrintWindow, type QuoteRenderData } from '@/lib/quotePdf';
 import { duplicateQuote } from '@/lib/duplicateQuote';
 import { buildQuoteShareUrl } from '@/lib/quoteSharing';
 
-import { type PaymentTerms, DEFAULT_PAYMENT_TERMS } from '@/lib/paymentTerms';
+import { type PaymentTerms, DEFAULT_PAYMENT_TERMS, installmentsSummary } from '@/lib/paymentTerms';
 import { vatLabel } from '@/lib/vat';
 
 type Status = 'rascunho' | 'enviado' | 'visto' | 'aceite' | 'rejeitado' | 'expirado';
@@ -60,6 +62,8 @@ interface QuoteRow {
   expires_at: string | null;
   client_message: string | null;
   payment_terms: PaymentTerms | null;
+  /** Só existe depois de aplicada a migração dos pagamentos recebidos. */
+  payments_received?: unknown;
 }
 
 interface HistoryRow { id: string; status: string; source: string; note: string | null; created_at: string }
@@ -293,8 +297,32 @@ export default function AppQuoteDetail() {
 
   const copyLink = async () => {
     if (!quote?.public_token) return;
-    await navigator.clipboard.writeText(buildQuoteShareUrl(window.location.origin, quote.public_token, 'copy_link'));
-    toast.success('Link copiado.');
+    try {
+      await navigator.clipboard.writeText(buildQuoteShareUrl(window.location.origin, quote.public_token, 'copy_link'));
+      toast.success('Link copiado');
+    } catch {
+      toast.error('Não foi possível copiar.');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!quote) return;
+    if (!confirm('Eliminar este orçamento?')) return;
+    const { error } = await supabase.from('app_quotes').delete().eq('id', quote.id);
+    if (error) return toast.error('Erro a eliminar.');
+    toast.success('Eliminado.');
+    navigate('/app/quotes');
+  };
+
+  const handleToggleReceived = async (index: number, amount: number) => {
+    if (!quote) return;
+    const next = toggleReceived(parseReceived(quote.payments_received), index, amount);
+    const { error } = await supabase
+      .from('app_quotes')
+      .update({ payments_received: next as any })
+      .eq('id', quote.id);
+    if (error) return toast.error('Não foi possível guardar o pagamento.');
+    setQuote({ ...quote, payments_received: next });
   };
 
   const updateStatus = async (status: Status) => {
@@ -346,63 +374,118 @@ export default function AppQuoteDetail() {
   const euroFmt = (v: number) =>
     Number(v).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
 
+  const paymentsSummary = installmentsSummary(quote.payment_terms ?? defaultPaymentTerms);
+
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-32">
-      {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div className="flex items-start gap-3 min-w-0">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/app/quotes')}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="font-heading text-2xl font-bold truncate">{quote.title}</h1>
+    <div className="space-y-6 max-w-5xl mx-auto pb-28 md:pb-0">
+      <PageHeader
+        title={quote.title}
+        backTo="/app/quotes"
+        titleExtra={
+          <>
+            {/* Compact status selector */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 rounded-md hover:bg-muted/60 px-1 -mx-1 py-0.5 transition-colors"
+                  aria-label="Alterar estado"
+                >
+                  <StatusBadge status={quote.status} />
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">
+                  Automático: Enviado / Visto
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs">Marcar manualmente</DropdownMenuLabel>
+                {(['rascunho', 'aceite', 'rejeitado', 'expirado'] as const).map((st) => (
+                  <DropdownMenuItem key={st} onClick={() => updateStatus(st)} className="gap-2">
+                    {quote.status === st && <Check className="h-3.5 w-3.5" />}
+                    <span className={quote.status === st ? 'font-medium' : ''}>
+                      {st === 'rascunho' ? 'Rascunho' : st === 'aceite' ? 'Aceite' : st === 'rejeitado' ? 'Rejeitado' : 'Expirado'}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-              {/* Compact status selector */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1 rounded-md hover:bg-muted/60 px-1 -mx-1 py-0.5 transition-colors"
-                    aria-label="Alterar estado"
-                  >
-                    <StatusBadge status={quote.status} />
-                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-56">
-                  <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">
-                    Automático: Enviado / Visto
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel className="text-xs">Marcar manualmente</DropdownMenuLabel>
-                  {(['rascunho', 'aceite', 'rejeitado', 'expirado'] as const).map((s) => (
-                    <DropdownMenuItem key={s} onClick={() => updateStatus(s)} className="gap-2">
-                      {quote.status === s && <Check className="h-3.5 w-3.5" />}
-                      <span className={quote.status === s ? 'font-medium' : ''}>
-                        {s === 'rascunho' ? 'Rascunho' : s === 'aceite' ? 'Aceite' : s === 'rejeitado' ? 'Rejeitado' : 'Expirado'}
-                      </span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {viewIndicator && (
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  {quote.viewed_at ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                  {viewIndicator}
-                </span>
-              )}
+            {viewIndicator && (
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                {quote.viewed_at ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                {viewIndicator}
+              </span>
+            )}
+          </>
+        }
+        description={
+          <>
+            Criado em {new Date(quote.created_at).toLocaleDateString('pt-PT')}
+            {cl.name ? ` · ${cl.name}` : ''}
+            {quote.expires_at
+              ? ` · Válido até ${new Date(quote.expires_at).toLocaleDateString('pt-PT')}`
+              : ''}
+          </>
+        }
+        actions={
+          <>
+            <div className="text-right mr-1">
+              <div className="text-h2 text-foreground">{euroFmt(Number(quote.total))}</div>
+              <div className="text-xs text-muted-foreground">
+                com IVA{paymentsSummary ? ` · ${paymentsSummary}` : ''}
+              </div>
             </div>
-            <p className="text-sm text-muted-foreground mt-1">
-              Criado em {new Date(quote.created_at).toLocaleDateString('pt-PT')}
-              {quote.expires_at
-                ? ` · Válido até ${new Date(quote.expires_at).toLocaleDateString('pt-PT')}`
-                : ''}
-            </p>
-          </div>
-        </div>
-      </div>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="Mais ações">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={() => navigate(`/app/quotes/${quote.id}/edit`)} className="gap-2">
+                  <Pencil className="h-4 w-4" /> Editar
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleDuplicate} className="gap-2">
+                  <CopyPlus className="h-4 w-4" /> Duplicar
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleDownload} disabled={generating} className="gap-2">
+                  <Download className="h-4 w-4" /> Descarregar PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setSendOpen(true)} className="gap-2">
+                  <Mail className="h-4 w-4" /> Enviar por email
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={copyLink} className="gap-2">
+                  <Copy className="h-4 w-4" /> Copiar link
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <a href={publicUrl} target="_blank" rel="noreferrer" className="gap-2">
+                    <ExternalLink className="h-4 w-4" /> Ver como o cliente vê
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={handleDelete}
+                  className="gap-2 text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" /> Eliminar
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <Button
+              onClick={handleSendByWhatsApp}
+              disabled={!hasPhone}
+              className="gap-2"
+              title={hasPhone ? 'Enviar por WhatsApp' : 'Cliente sem telefone preenchido'}
+            >
+              <MessageCircle className="h-4 w-4" /> Enviar por WhatsApp
+            </Button>
+          </>
+        }
+      />
 
       {/* Work view */}
       <QuoteWorkView
@@ -419,6 +502,8 @@ export default function AppQuoteDetail() {
           mbway: (quote.company_snapshot as any)?.mbway ?? (quote.company_snapshot as any)?.payment_mbway,
           iban: (quote.company_snapshot as any)?.iban ?? (quote.company_snapshot as any)?.payment_iban,
         }}
+        paymentsReceived={parseReceived(quote.payments_received)}
+        onToggleReceived={quote.status === 'aceite' ? handleToggleReceived : undefined}
         onClientUpdated={load}
       />
 
@@ -446,7 +531,7 @@ export default function AppQuoteDetail() {
       {limits.tracking && history.length > 0 && (
         <Card>
           <CardContent className="pt-6">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-wide font-semibold text-muted-foreground mb-3">
+            <div className="flex items-center gap-2 text-overline text-muted-foreground mb-3">
               <History className="h-3.5 w-3.5" /> Histórico
             </div>
             <ul className="space-y-2">
@@ -540,110 +625,47 @@ export default function AppQuoteDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* Floating action bar */}
-      <div className="fixed bottom-0 left-0 right-0 md:left-64 z-40 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 shadow-[0_-4px_20px_-8px_rgba(0,0,0,0.15)]">
-        <div className="mx-auto max-w-5xl px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-          {/* Total */}
-          <div className="flex flex-col leading-tight min-w-0">
-            <span className="text-[11px] uppercase tracking-wide text-muted-foreground">Total (c/ IVA)</span>
-            <span className="font-heading text-xl sm:text-2xl font-bold text-accent">
-              {euroFmt(Number(quote.total))}
-            </span>
+      {/* Mobile: barra fixa com total, «⋯», PDF e WhatsApp (no web as ações estão no cabeçalho) */}
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border pt-3 px-4 pb-[calc(12px+env(safe-area-inset-bottom))]">
+        <div className="flex items-end justify-between gap-3">
+          <div className="leading-tight min-w-0">
+            <div className="text-xs text-muted-foreground">Total c/ IVA</div>
+            <div className="text-h2 text-foreground">{euroFmt(Number(quote.total))}</div>
           </div>
+          {paymentsSummary && (
+            <div className="text-sm text-muted-foreground shrink-0 pb-1">{paymentsSummary}</div>
+          )}
+        </div>
+        <div className="mt-3 flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Mais ações"
+            className="h-11 w-11 shrink-0"
+            onClick={() => setDetailSheetOpen(true)}
+          >
+            <MoreHorizontal className="h-5 w-5" />
+          </Button>
 
-          <div className="sm:ml-auto flex items-center gap-2 flex-wrap">
-            {/* Mobile layout: menu + Download + WhatsApp (full-width) */}
-            <div className="flex items-center gap-2 w-full sm:hidden">
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Mais ações"
-                className="h-10 w-10 shrink-0"
-                onClick={() => setDetailSheetOpen(true)}
-              >
-                <MoreHorizontal className="h-5 w-5" />
-              </Button>
+          <Button
+            variant="outline"
+            onClick={handleDownload}
+            disabled={generating}
+            className="flex-1 h-11 gap-2"
+          >
+            {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            PDF
+          </Button>
 
-              <Button
-                variant="outline"
-                onClick={handleDownload}
-                disabled={generating}
-                className="flex-1 h-10 gap-2"
-              >
-                {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                Descarregar
-              </Button>
-
-              <Button
-                onClick={handleSendByWhatsApp}
-                disabled={!hasPhone}
-                className="flex-1 h-10 gap-2 bg-accent hover:bg-accent/90 text-accent-foreground"
-                title={hasPhone ? 'Enviar por WhatsApp' : 'Cliente sem telefone preenchido'}
-              >
-                <MessageCircle className="h-4 w-4" />
-                WhatsApp
-              </Button>
-            </div>
-
-            {/* Desktop / tablet layout: Mais ações + PDF + Email + WhatsApp */}
-            <div className="hidden sm:flex items-center gap-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-10.10 gap-1.5" aria-label="Mais ações">
-                    <MoreHorizontal className="h-4 w-4" />
-                    Mais ações
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild>
-                    <a href={publicUrl} target="_blank" rel="noreferrer" className="gap-2">
-                      <ExternalLink className="h-4 w-4" /> Ver como o cliente vê
-                    </a>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={copyLink} className="gap-2">
-                    <Copy className="h-4 w-4" /> Copiar link
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate(`/app/quotes/${quote.id}/edit`)} className="gap-2">
-                    <Pencil className="h-4 w-4" /> Editar
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleDuplicate} className="gap-2">
-                    <CopyPlus className="h-4 w-4" /> Duplicar
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              <Button
-                variant="outline"
-                onClick={handleDownload}
-                disabled={generating}
-                className="h-10 gap-1.5"
-                title="Descarregar PDF"
-              >
-                {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                PDF
-              </Button>
-
-              <Button
-                variant="outline"
-                onClick={() => setSendOpen(true)}
-                className="h-10 gap-1.5"
-                title="Enviar por email"
-              >
-                <Mail className="h-4 w-4" />
-                Email
-              </Button>
-
-              <Button
-                onClick={handleSendByWhatsApp}
-                disabled={!hasPhone}
-                className="h-10 gap-1.5 bg-accent hover:bg-accent/90 text-accent-foreground"
-                title={hasPhone ? 'Enviar por WhatsApp' : 'Cliente sem telefone preenchido'}
-              >
-                <MessageCircle className="h-4 w-4" />
-                WhatsApp
-              </Button>
-            </div>
-          </div>
+          <Button
+            onClick={handleSendByWhatsApp}
+            disabled={!hasPhone}
+            className="flex-1 h-11 gap-2"
+            title={hasPhone ? 'Enviar por WhatsApp' : 'Cliente sem telefone preenchido'}
+          >
+            <MessageCircle className="h-4 w-4" />
+            WhatsApp
+          </Button>
         </div>
       </div>
 
@@ -652,7 +674,7 @@ export default function AppQuoteDetail() {
         <SheetContent side="bottom" className="rounded-t-2xl p-0 max-h-[90vh] overflow-y-auto">
           <SheetHeader className="px-5 pt-5 pb-3 text-left">
             <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted" />
-            <SheetTitle className="text-xl">Ações</SheetTitle>
+            <SheetTitle className="text-h3">Ações</SheetTitle>
             <p className="text-sm text-muted-foreground truncate">{quote.title}</p>
           </SheetHeader>
           <div className="px-2 pb-6 flex flex-col">
@@ -693,6 +715,13 @@ export default function AppQuoteDetail() {
             >
               <CopyPlus className="h-5 w-5 text-muted-foreground" />
               Duplicar
+            </button>
+            <button
+              onClick={() => { setDetailSheetOpen(false); handleDelete(); }}
+              className="flex items-center gap-3 h-14 px-3 rounded-lg text-base hover:bg-muted/50 active:bg-muted text-left text-destructive"
+            >
+              <Trash2 className="h-5 w-5" />
+              Eliminar
             </button>
           </div>
         </SheetContent>

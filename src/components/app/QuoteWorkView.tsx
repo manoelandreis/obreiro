@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { PaymentTerms } from '@/lib/paymentTerms';
 import { PaymentTermsCard } from '@/components/app/PaymentTermsCard';
+import type { ReceivedPayment } from '@/lib/paymentsReceived';
 
 interface MaterialItem { name: string; quantity: number; unit?: string; unitPrice: number }
 interface ServiceItem {
@@ -33,6 +34,9 @@ interface Props {
   paymentAnchor?: string | null;
   vatLabel?: string;
   paymentInfo?: { mbway?: string | null; iban?: string | null };
+  /** Parcelas recebidas e a ação para marcar/desmarcar (só orçamentos aceites). */
+  paymentsReceived?: ReceivedPayment[];
+  onToggleReceived?: (index: number, amount: number) => void;
   onClientUpdated?: () => void;
 }
 
@@ -46,7 +50,7 @@ const initialsOf = (name?: string) => {
 };
 
 export function QuoteWorkView({
-  quoteId, services, client, subtotal, iva, notes, paymentTerms, paymentAnchor, paymentInfo, vatLabel, onClientUpdated,
+  quoteId, services, client, subtotal, iva, notes, paymentTerms, paymentAnchor, paymentInfo, vatLabel, paymentsReceived, onToggleReceived, onClientUpdated,
 }: Props) {
   const [editOpen, setEditOpen] = useState(false);
   const [form, setForm] = useState({
@@ -86,7 +90,7 @@ export function QuoteWorkView({
       <Card>
         <CardContent className="p-4 flex items-center gap-4">
           <Avatar className="h-12 w-12">
-            <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+            <AvatarFallback className="bg-accent-soft text-accent-soft-foreground font-semibold">
               {initialsOf(client.name)}
             </AvatarFallback>
           </Avatar>
@@ -128,10 +132,10 @@ export function QuoteWorkView({
             <CardContent className="p-4 space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <div className="text-overline text-muted-foreground">
                     Serviço {idx + 1}
                   </div>
-                  <div className="font-semibold text-base">
+                  <div className="text-card-title">
                     {s.name || `Serviço ${idx + 1}`}
                   </div>
                   {s.description && (
@@ -141,7 +145,7 @@ export function QuoteWorkView({
                   )}
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <div className="text-overline text-muted-foreground">
                     Total
                   </div>
                   <div className="font-heading text-lg font-bold text-primary">
@@ -201,13 +205,15 @@ export function QuoteWorkView({
         anchor={paymentAnchor ?? null}
         mbway={paymentInfo?.mbway}
         iban={paymentInfo?.iban}
+        received={paymentsReceived}
+        onToggleReceived={onToggleReceived}
       />
 
 
       {notes && (
         <Card>
           <CardContent className="p-4">
-            <div className="text-[11px] uppercase tracking-wide text-muted-foreground mb-1">
+            <div className="text-overline text-muted-foreground mb-1">
               Notas
             </div>
             <div className="text-sm whitespace-pre-wrap">{notes}</div>

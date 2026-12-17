@@ -1,6 +1,8 @@
 import { expandInstallments, presetById, type PaymentTerms } from '@/lib/paymentTerms';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Wallet } from 'lucide-react';
+import { findReceived, type ReceivedPayment } from '@/lib/paymentsReceived';
 
 interface Props {
   paymentTerms: PaymentTerms | null | undefined;
@@ -9,12 +11,25 @@ interface Props {
   className?: string;
   mbway?: string | null;
   iban?: string | null;
+  /** Parcelas já recebidas. Só na app; o orçamento público não passa esta prop. */
+  received?: ReceivedPayment[];
+  /** Se existir, cada parcela mostra «Recebida» e permite marcar/desmarcar. */
+  onToggleReceived?: (index: number, amount: number) => void;
 }
 
 const euro = (v: number) =>
   Number(v || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
 
-export function PaymentTermsCard({ paymentTerms, total, anchor, className, mbway, iban }: Props) {
+export function PaymentTermsCard({
+  paymentTerms,
+  total,
+  anchor,
+  className,
+  mbway,
+  iban,
+  received,
+  onToggleReceived,
+}: Props) {
   if (!paymentTerms) return null;
   const parts = expandInstallments(paymentTerms, total, anchor ?? new Date());
   const presetLabel = presetById(paymentTerms.preset).label;
@@ -41,14 +56,44 @@ export function PaymentTermsCard({ paymentTerms, total, anchor, className, mbway
             'space-y-1' + (hasPaymentInfo ? ' pb-3 border-b border-dashed border-accent/40' : '')
           }
         >
-          {parts.map((p, idx) => (
-            <div key={idx} className="grid grid-cols-[1fr_6rem] items-center gap-3 text-sm">
-              <span className="truncate">
-                {p.label} <span className="text-muted-foreground">({p.percent}%)</span>
-              </span>
-              <span className="font-semibold text-accent text-right">{euro(p.amount)}</span>
-            </div>
-          ))}
+          {parts.map((p, idx) => {
+            const paid = received ? findReceived(received, idx) : undefined;
+            return (
+              <div
+                key={idx}
+                className={
+                  onToggleReceived
+                    ? 'grid grid-cols-[1fr_auto_6rem] items-center gap-3 text-sm'
+                    : 'grid grid-cols-[1fr_6rem] items-center gap-3 text-sm'
+                }
+              >
+                <span className="truncate">
+                  {p.label} <span className="text-muted-foreground">({p.percent}%)</span>
+                </span>
+                {onToggleReceived && (
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                    <Checkbox
+                      checked={Boolean(paid)}
+                      onCheckedChange={() => onToggleReceived(idx, p.amount)}
+                      aria-label={`Marcar ${p.label} como recebida`}
+                    />
+                    {paid && paid.paid_at
+                      ? `Recebida a ${new Date(paid.paid_at).toLocaleDateString('pt-PT')}`
+                      : 'Recebida'}
+                  </label>
+                )}
+                <span
+                  className={
+                    paid
+                      ? 'font-semibold text-success-soft-foreground text-right'
+                      : 'font-semibold text-accent text-right'
+                  }
+                >
+                  {euro(p.amount)}
+                </span>
+              </div>
+            );
+          })}
         </div>
         {hasPaymentInfo && (
           <div className="space-y-2 text-sm">

@@ -59,8 +59,9 @@ describe('computeReceivables', () => {
     const range = periodRange('month', now);
     const r = computeReceivables(
       [
-        q({ status: 'aceite', total: 500 }),
+        q({ status: 'aceite', total: 500, payments_received: [{ index: 0, amount: 250, paid_at: '' }] }),
         q({ status: 'aceite', total: '250.5' }),
+        q({ status: 'enviado', total: 80, payments_received: [{ index: 0, amount: 80, paid_at: '' }] }),
         q({ status: 'enviado', total: 100 }),
         q({ status: 'visto', total: 40 }),
         q({ status: 'rascunho', total: 999 }),
@@ -68,6 +69,7 @@ describe('computeReceivables', () => {
       range,
     );
     expect(r.approved).toBe(750.5);
-    expect(r.open).toBe(140);
+    expect(r.open).toBe(220);
+    expect(r.received).toBe(250);
   });
 });

@@ -109,3 +109,13 @@ export function isWithinMonth(d: Date, ref: Date = new Date()) {
 export function totalPercent(terms: PaymentTerms) {
   return terms.installments.reduce((a, b) => a + (Number(b.percent) || 0), 0);
 }
+
+/** «Pagamento único», «2 parcelas de 50%» ou «3 parcelas» (quando as percentagens diferem). */
+export function installmentsSummary(terms: PaymentTerms | null | undefined): string | null {
+  const list = terms?.installments ?? [];
+  if (list.length === 0) return null;
+  if (list.length === 1) return 'Pagamento único';
+  const first = Number(list[0].percent);
+  const equal = list.every((i) => Number(i.percent) === first);
+  return equal ? `${list.length} parcelas de ${first}%` : `${list.length} parcelas`;
+}

@@ -1,3 +1,5 @@
+import { parseReceived, receivedTotal } from '@/lib/paymentsReceived';
+
 export type QuoteStatus = 'rascunho' | 'enviado' | 'visto' | 'aceite' | 'rejeitado' | 'expirado';
 
 export type PeriodKey = 'month' | 'last_month' | '3months' | 'year';
@@ -32,6 +34,8 @@ export interface OverviewQuote {
   sent_at: string | null;
   viewed_at: string | null;
   total: number | string;
+  /** Parcelas recebidas (coluna payments_received); ausente se a coluna ainda não existir. */
+  payments_received?: unknown;
 }
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -68,8 +72,16 @@ export function computeTracking(quotes: OverviewQuote[], range: { start: Date; e
 export function computeReceivables(quotes: OverviewQuote[], range: { start: Date; end: Date }) {
   const inPeriod = quotes.filter((q) => inRange(q.created_at, range));
   const sum = (list: OverviewQuote[]) => list.reduce((a, q) => a + Number(q.total || 0), 0);
+  const accepted = inPeriod.filter((q) => q.status === 'aceite');
+  const approved = sum(accepted);
+  // Nunca mais do que o aprovado, mesmo que um orçamento seja editado depois de receber.
+  const received = Math.min(
+    approved,
+    accepted.reduce((a, q) => a + receivedTotal(parseReceived(q.payments_received)), 0),
+  );
   return {
-    approved: sum(inPeriod.filter((q) => q.status === 'aceite')),
+    approved,
+    received: Math.round(received * 100) / 100,
     open: sum(inPeriod.filter((q) => q.status === 'enviado' || q.status === 'visto')),
   };
 }

@@ -30,10 +30,13 @@ import {
   History,
   ArrowLeft,
   ArrowRight,
+  SearchX,
+  RotateCw,
 } from 'lucide-react';
 import { SmartStatusBadge } from '@/components/app/QuoteStatusBadge';
 import { MobilePrimaryAction } from '@/components/app/MobilePrimaryAction';
 import { PageHeader } from '@/components/app/PageHeader';
+import { EmptyState } from '@/components/app/EmptyState';
 import {
   ReceivablesWidget,
   TrackingWidget,
@@ -126,6 +129,7 @@ export default function AppQuotes() {
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
   const [search, setSearch] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   // Pagamentos recebidos por orçamento. `null` enquanto a coluna não existir na base de dados.
   const [received, setReceived] = useState<Record<string, unknown> | null>(null);
   const [period, setPeriod] = useState<PeriodKey>('month');
@@ -135,12 +139,19 @@ export default function AppQuotes() {
 
 
   const load = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('app_quotes')
       .select(
         'id, title, total, created_at, sent_at, viewed_at, responded_at, status, client_id, public_token, services, payment_terms, client_snapshot, app_clients(name)',
       )
       .order('created_at', { ascending: false });
+    if (error) {
+      setFailed(true);
+      setLoaded(true);
+      toast.error('Não foi possível carregar os orçamentos.');
+      return;
+    }
+    setFailed(false);
     if (data) setQuotes(data as any);
     setLoaded(true);
     // Consulta à parte: se a migração ainda não foi aplicada, a lista continua a funcionar.
@@ -322,7 +333,17 @@ export default function AppQuotes() {
         hideInline
       />
 
-      {loaded && quotes.length === 0 ? (
+      {failed ? (
+        <section className="rounded-lg border border-border bg-card">
+          <EmptyState
+            tone="error"
+            icon={RotateCw}
+            title="Algo correu mal…"
+            description="Não foi possível carregar os orçamentos. Verifique a ligação e tente outra vez."
+            actions={<Button onClick={() => void load()}>Tentar novamente</Button>}
+          />
+        </section>
+      ) : loaded && quotes.length === 0 ? (
         <section className="rounded-lg border border-border bg-card px-6 py-16 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-md bg-accent-soft text-accent-soft-foreground">
             <FileText className="h-6 w-6" />
@@ -440,10 +461,31 @@ export default function AppQuotes() {
             </div>
 
             {filtered.length === 0 ? (
-              <div className="space-y-3 border-t border-border px-4 py-12 text-center md:border-t-0">
-                <FileText className="mx-auto h-10 w-10 text-muted-foreground" />
-                <p className="text-muted-foreground">Nenhum orçamento encontrado.</p>
-              </div>
+              <EmptyState
+                icon={SearchX}
+                title="Nenhum orçamento encontrado"
+                description="Experimente outro título ou cliente, ou limpe os filtros."
+                className="border-t border-border"
+                actions={
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setSearch('');
+                        setStatusFilter('todos');
+                        setPage(1);
+                      }}
+                    >
+                      Limpar pesquisa
+                    </Button>
+                    <Button asChild className="gap-2">
+                      <Link to="/app/quotes/new">
+                        <Plus className="h-4 w-4" /> Novo orçamento
+                      </Link>
+                    </Button>
+                  </>
+                }
+              />
             ) : (
               <div className="divide-y divide-border">
                 {pageRows.map((q) => {

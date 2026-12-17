@@ -29,6 +29,7 @@ import AppResetPassword from "./pages/app/AppResetPassword";
 import { Navigate } from "react-router-dom";
 import AppJobs from "./pages/app/AppJobs";
 import AppClients from "./pages/app/AppClients";
+import AppClientDetail from "./pages/app/AppClientDetail";
 import AppSettings from "./pages/app/AppSettings";
 import AppQuotes from "./pages/app/AppQuotes";
 import AppQuoteNew from "./pages/app/AppQuoteNew";
@@ -88,6 +89,7 @@ const App = () => {
                 <Route path="quotes/:id/edit" element={<AppQuoteNew />} />
                 <Route path="quotes/:id/preview" element={<AppQuotePreview />} />
                 <Route path="clients" element={<AppClients />} />
+                <Route path="clients/:id" element={<AppClientDetail />} />
                 <Route path="settings" element={<AppSettings />} />
                 <Route path="brand" element={<AppBrand />} />
                 <Route path="planos" element={<AppPlans />} />

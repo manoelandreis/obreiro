@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,9 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   userId: string | undefined;
   onCreated?: (client: CreatedClient) => void;
+  /** Se existir, o formulário edita este cliente em vez de criar um novo. */
+  client?: CreatedClient | null;
+  onUpdated?: (client: CreatedClient) => void;
 }
 
 const clientSchema = z.object({
@@ -63,11 +66,24 @@ const clientSchema = z.object({
 
 type FieldErrors = Partial<Record<'name' | 'email' | 'phone' | 'address', string>>;
 
-export function ClientFormSheet({ open, onOpenChange, userId, onCreated }: Props) {
+export function ClientFormSheet({ open, onOpenChange, userId, onCreated, client, onUpdated }: Props) {
   const isMobile = useIsMobile();
   const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', consent: false });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open && client) {
+      setForm({
+        name: client.name ?? '',
+        email: client.email ?? '',
+        phone: client.phone ?? '',
+        address: client.address ?? '',
+        consent: true,
+      });
+      setErrors({});
+    }
+  }, [open, client]);
 
   const reset = () => {
     setForm({ name: '', email: '', phone: '', address: '', consent: false });
@@ -95,13 +111,36 @@ export function ClientFormSheet({ open, onOpenChange, userId, onCreated }: Props
       return;
     }
 
-    if (!form.consent) {
+    if (!client && !form.consent) {
       toast.error('Confirme o consentimento RGPD do cliente.');
       return;
     }
 
     setErrors({});
     const values = parsed.data;
+    if (client && userId) {
+      setSaving(true);
+      const { data, error } = await supabase
+        .from('app_clients')
+        .update({
+          name: values.name,
+          email: values.email ? values.email : null,
+          phone: values.phone ? values.phone : null,
+          address: values.address ? values.address : null,
+        })
+        .eq('id', client.id)
+        .select()
+        .single();
+      setSaving(false);
+      if (error || !data) {
+        toast.error('Erro a guardar cliente.');
+        return;
+      }
+      toast.success('Cliente atualizado.');
+      onUpdated?.(data as CreatedClient);
+      onOpenChange(false);
+      return;
+    }
     if (!userId) {
       // Guest draft: keep the client in the browser until the visitor signs up.
       onCreated?.({ id: `local-${crypto.randomUUID()}`, name: values.name, email: values.email || null, phone: values.phone || null, address: values.address || null, rgpd_consent: true });
@@ -134,7 +173,7 @@ export function ClientFormSheet({ open, onOpenChange, userId, onCreated }: Props
 
   const Form = (
     <form onSubmit={handleSave} className="space-y-4" noValidate>
-      <div className="text-xs uppercase tracking-wide font-semibold text-muted-foreground">Dados Pessoais</div>
+      <div className="text-overline text-muted-foreground">Dados pessoais</div>
       <div>
         <Label htmlFor="client-name">Nome Completo *</Label>
         <Input
@@ -191,15 +230,17 @@ export function ClientFormSheet({ open, onOpenChange, userId, onCreated }: Props
         />
         {errors.address && <p id="client-address-error" className="text-xs text-destructive mt-1">{errors.address}</p>}
       </div>
-      <label htmlFor="client-consent" className="flex gap-3 p-3 rounded-lg bg-primary/5 border border-primary/20 cursor-pointer">
-        <Checkbox id="client-consent" checked={form.consent} onCheckedChange={(v) => setForm({ ...form, consent: !!v })} className="mt-0.5" />
-        <span className="text-sm text-primary text-left">
-          Declaro que obtive consentimento explícito do cliente para armazenar e processar estes dados para fins comerciais e de faturação (RGPD - Regulamento UE 2016/679).
-        </span>
-      </label>
+      {!client && (
+        <label htmlFor="client-consent" className="flex gap-3 p-3 rounded-lg bg-primary/5 border border-primary/20 cursor-pointer">
+          <Checkbox id="client-consent" checked={form.consent} onCheckedChange={(v) => setForm({ ...form, consent: !!v })} className="mt-0.5" />
+          <span className="text-sm text-primary text-left">
+            Declaro que obtive consentimento explícito do cliente para armazenar e processar estes dados para fins comerciais e de faturação (RGPD - Regulamento UE 2016/679).
+          </span>
+        </label>
+      )}
       <div className="flex flex-col gap-2 pt-2">
         <Button type="submit" disabled={saving} className="w-full">
-          {saving ? 'A guardar...' : 'Guardar Cliente'}
+          {saving ? 'A guardar...' : client ? 'Guardar alterações' : 'Guardar cliente'}
         </Button>
         <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="w-full">
           Cancelar
@@ -213,7 +254,7 @@ export function ClientFormSheet({ open, onOpenChange, userId, onCreated }: Props
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent className="max-h-[92vh]">
           <DrawerHeader className="text-center">
-            <DrawerTitle className="font-heading text-xl">Novo Cliente</DrawerTitle>
+            <DrawerTitle className="text-h3">{client ? 'Editar cliente' : 'Novo cliente'}</DrawerTitle>
             <DrawerDescription>Registo seguro e em conformidade com o RGPD.</DrawerDescription>
           </DrawerHeader>
           <div className="px-4 pb-6 overflow-y-auto">{Form}</div>
@@ -226,7 +267,7 @@ export function ClientFormSheet({ open, onOpenChange, userId, onCreated }: Props
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-heading text-xl">Novo Cliente</DialogTitle>
+          <DialogTitle className="text-h3">{client ? 'Editar cliente' : 'Novo cliente'}</DialogTitle>
           <DialogDescription>Registo seguro e em conformidade com o RGPD.</DialogDescription>
         </DialogHeader>
         {Form}

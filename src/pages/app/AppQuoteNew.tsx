@@ -150,6 +150,11 @@ export default function AppQuoteNew() {
         toast.success('Conta pronta! Reveja o orçamento e carregue em «Guardar Orçamento».');
       }
       setClients(clientList);
+      if (!editId) {
+        // «Novo orçamento» a partir do detalhe de um cliente: /app/quotes/new?client=<id>
+        const pre = new URLSearchParams(window.location.search).get('client');
+        if (pre && clientList.some((c) => c.id === pre)) setSelectedClientId(pre);
+      }
       if (editId) {
         const { data: q } = await supabase.from('app_quotes').select('title, client_id, services, notes, payment_terms, company_snapshot').eq('id', editId).maybeSingle();
         if (!q) { toast.error('Orçamento não encontrado.'); navigate('/app/quotes'); return; }

@@ -5,7 +5,7 @@ export const SUPPORT_EMAIL = 'ajuda@obreiro.pt';
  * Fica vazio até ser definido: enquanto estiver vazio, os botões de WhatsApp de apoio
  * aparecem desativados, em vez de abrirem uma conversa com um número inventado.
  */
-export const SUPPORT_WHATSAPP = '';
+export const SUPPORT_WHATSAPP = '351925195230';
 
 export function supportWhatsappUrl(text?: string): string | null {
   if (!SUPPORT_WHATSAPP) return null;

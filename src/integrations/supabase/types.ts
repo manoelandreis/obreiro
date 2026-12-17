@@ -340,6 +340,16 @@ export type Database = {
           quote_validity_days: number
           terms_templates: NonNullable<Json>
           updated_at: string
+          default_layout: string
+          team_size: string | null
+          trades: string[]
+          trades_other: string | null
+          client_types: string[]
+          current_tools: string[]
+          monthly_volume: string | null
+          whatsapp_contact_optin: boolean
+          whatsapp_contact_optin_at: string | null
+          onboarding_completed_at: string | null
           user_id: string
         }
         ComputedFields: never
@@ -372,6 +382,16 @@ export type Database = {
           quote_validity_days?: number
           terms_templates?: NonNullable<Json>
           updated_at?: string
+          default_layout?: string
+          team_size?: string | null
+          trades?: string[]
+          trades_other?: string | null
+          client_types?: string[]
+          current_tools?: string[]
+          monthly_volume?: string | null
+          whatsapp_contact_optin?: boolean
+          whatsapp_contact_optin_at?: string | null
+          onboarding_completed_at?: string | null
           user_id: string
         }
         Update: {
@@ -403,6 +423,16 @@ export type Database = {
           quote_validity_days?: number
           terms_templates?: NonNullable<Json>
           updated_at?: string
+          default_layout?: string
+          team_size?: string | null
+          trades?: string[]
+          trades_other?: string | null
+          client_types?: string[]
+          current_tools?: string[]
+          monthly_volume?: string | null
+          whatsapp_contact_optin?: boolean
+          whatsapp_contact_optin_at?: string | null
+          onboarding_completed_at?: string | null
           user_id?: string
         }
         Relationships: []

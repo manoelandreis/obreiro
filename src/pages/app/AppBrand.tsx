@@ -53,6 +53,7 @@ import {
 } from '@/lib/termsTemplates';
 import { SectionHeader } from '@/components/app/SectionHeader';
 import { BusinessProfileCard } from '@/components/app/settings/BusinessProfileCard';
+import { ExtraFieldsCard } from '@/components/app/settings/ExtraFieldsCard';
 import { DefaultLayoutCard } from '@/components/app/settings/DefaultLayoutCard';
 import { LogoEditor, type LogoKind, type LogoBg, type LogoEditorResult } from '@/components/app/LogoEditor';
 
@@ -1232,12 +1233,21 @@ export default function AppBrand({ section = 'empresa' }: { section?: BrandSecti
     section === 'empresa' ? (
       <>
         {companyCard}
+        <ExtraFieldsCard title="Morada e licença" fields={[
+          { key: 'company_license', label: 'Alvará (opcional)', placeholder: 'Nº do alvará ou licença' },
+          { key: 'company_postal_code', label: 'Código postal', placeholder: '0000-000' },
+          { key: 'company_city', label: 'Localidade' },
+        ]} />
         <BusinessProfileCard />
         {brandBlock}
       </>
     ) : section === 'pagamentos' ? (
       <>
         {paymentMethodsCard}
+        <ExtraFieldsCard title="Mais dados de pagamento" fields={[
+          { key: 'payment_holder', label: 'Titular da conta' },
+          { key: 'payment_other', label: 'Outro método', placeholder: 'Ex: Numerário, cheque' },
+        ]} />
         {paymentCard}
       </>
     ) : (
@@ -1245,6 +1255,9 @@ export default function AppBrand({ section = 'empresa' }: { section?: BrandSecti
         <DefaultLayoutCard />
         {termsCard}
         {quoteDefaultsCard}
+        <ExtraFieldsCard title="Assinatura" fields={[
+          { key: 'default_signer', label: 'Quem assina', placeholder: 'Nome e cargo', hint: 'Nome por defeito na assinatura dos orçamentos.' },
+        ]} />
       </>
     );
 

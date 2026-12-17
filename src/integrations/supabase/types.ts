@@ -350,6 +350,12 @@ export type Database = {
           whatsapp_contact_optin: boolean
           whatsapp_contact_optin_at: string | null
           onboarding_completed_at: string | null
+          company_license: string | null
+          company_postal_code: string | null
+          company_city: string | null
+          payment_holder: string | null
+          payment_other: string | null
+          default_signer: string | null
           user_id: string
         }
         ComputedFields: never
@@ -392,6 +398,12 @@ export type Database = {
           whatsapp_contact_optin?: boolean
           whatsapp_contact_optin_at?: string | null
           onboarding_completed_at?: string | null
+          company_license?: string | null
+          company_postal_code?: string | null
+          company_city?: string | null
+          payment_holder?: string | null
+          payment_other?: string | null
+          default_signer?: string | null
           user_id: string
         }
         Update: {
@@ -433,6 +445,12 @@ export type Database = {
           whatsapp_contact_optin?: boolean
           whatsapp_contact_optin_at?: string | null
           onboarding_completed_at?: string | null
+          company_license?: string | null
+          company_postal_code?: string | null
+          company_city?: string | null
+          payment_holder?: string | null
+          payment_other?: string | null
+          default_signer?: string | null
           user_id?: string
         }
         Relationships: []

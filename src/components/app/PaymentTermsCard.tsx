@@ -30,7 +30,7 @@ export function PaymentTermsCard({ paymentTerms, total, anchor, className, mbway
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-dashed border-accent/40">
           <div className="flex items-center gap-2">
             <Wallet className="h-4 w-4 text-accent" />
-            <span className="text-[11px] uppercase tracking-wide font-bold text-primary">
+            <span className="text-overline text-primary">
               Formato de pagamento
             </span>
           </div>

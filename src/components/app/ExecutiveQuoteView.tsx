@@ -10,7 +10,7 @@ const fmtDate = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/\./g, '') : '—';
 
 const Label = ({ children, accent }: { children: React.ReactNode; accent?: boolean }) => (
-  <div className={`text-[11px] font-bold uppercase tracking-wide ${accent ? 'text-accent' : 'text-muted-foreground'}`}>{children}</div>
+  <div className={`text-overline ${accent ? 'text-accent' : 'text-muted-foreground'}`}>{children}</div>
 );
 
 interface Props {

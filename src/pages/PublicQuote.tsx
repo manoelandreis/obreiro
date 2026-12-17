@@ -6,8 +6,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
-import { CheckCircle2, XCircle, FileText, Loader2, ShieldCheck, Download } from 'lucide-react';
+import { Check, CheckCircle2, XCircle, FileText, Loader2, ShieldCheck, Download } from 'lucide-react';
 import { toast } from 'sonner';
+import { MobileActionBar } from '@/components/app/MobileActionBar';
 import { PaymentTermsCard } from '@/components/app/PaymentTermsCard';
 import { DEFAULT_PAYMENT_TERMS, type PaymentTerms } from '@/lib/paymentTerms';
 import { QuoteStickyNav } from '@/components/app/QuoteStickyNav';
@@ -165,7 +166,7 @@ export default function PublicQuote() {
         <Card className="max-w-md">
           <CardContent className="pt-8 text-center space-y-3">
             <XCircle className="h-12 w-12 text-destructive mx-auto" />
-            <h1 className="font-heading text-xl font-bold">Orçamento não encontrado</h1>
+            <h1 className="text-h2">Orçamento não encontrado</h1>
             <p className="text-sm text-muted-foreground">
               O link pode estar incorreto ou o orçamento foi removido.
             </p>
@@ -179,13 +180,14 @@ export default function PublicQuote() {
   const cl = quote.client_snapshot || {};
   const responded = ['aceite', 'rejeitado'].includes(quote.status) || done;
   const finalStatus = done ?? quote.status;
+  const pending = !responded;
   const detailed = cs.layout === 'detailed';
   const executive = cs.layout === 'executive';
   const extras = cs.extras || {};
 
   return (
-    <div className="min-h-screen bg-muted/30 py-8 px-4">
-      <div className="max-w-3xl mx-auto space-y-5">
+    <div className="min-h-screen bg-background py-8 px-4">
+      <div className={`max-w-3xl mx-auto space-y-5 ${pending ? 'pb-28 md:pb-0' : ''}`}>
         <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground mb-2">
           <ShieldCheck className="h-4 w-4" />
           Orçamento partilhado por {cs.name || cs.company_name || 'a sua empresa'}
@@ -243,7 +245,7 @@ export default function PublicQuote() {
                 {cs.phone && <div className="text-xs text-muted-foreground">{cs.phone}</div>}
               </div>
               <div className="text-right">
-                <div className="text-xs uppercase tracking-wide font-semibold text-muted-foreground">
+                <div className="text-overline text-muted-foreground">
                   Orçamento
                 </div>
                 <div className="text-sm text-muted-foreground mt-1">
@@ -258,7 +260,7 @@ export default function PublicQuote() {
             </div>
 
             <div className="border-t pt-4">
-              <h1 className="font-heading text-2xl font-bold">{quote.title}</h1>
+              <h1 className="text-h2">{quote.title}</h1>
               {cl.name && (
                 <div className="text-sm text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
                   <span>{cl.name}</span>
@@ -280,7 +282,7 @@ export default function PublicQuote() {
                 const total = labor + matsTotal;
                 return (
                   <div key={idx} className="border rounded-lg p-4 bg-muted/20">
-                    <div className="font-semibold">
+                    <div className="text-card-title">
                       {idx + 1}. {s.name || `Serviço ${idx + 1}`}
                     </div>
                     {s.description && (
@@ -338,7 +340,7 @@ export default function PublicQuote() {
             {/* Photo gallery — only shown when the quote has attachments */}
             {quote.attachments && quote.attachments.length > 0 && (
               <div className="border-t pt-4">
-                <div className="text-xs uppercase tracking-wide font-semibold text-muted-foreground mb-2">
+                <div className="text-overline text-muted-foreground mb-2">
                   Fotos e anexos
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -349,7 +351,10 @@ export default function PublicQuote() {
                           src={`https://cprysybqjtsynxofljxc.supabase.co/functions/v1/get-quote-attachment?token=${token}&id=${a.id}`}
                           alt={a.caption ?? 'Anexo do orçamento'}
                           className="w-full h-full object-cover"
+                          width={320}
+                          height={320}
                           loading="lazy"
+                          decoding="async"
                           onError={(e) => {
                             (e.currentTarget as HTMLImageElement).style.display = 'none';
                           }}
@@ -366,7 +371,7 @@ export default function PublicQuote() {
 
             {quote.notes && !executive && (
               <div className="border-t pt-4">
-                <div className="text-xs uppercase tracking-wide font-semibold text-muted-foreground mb-1">
+                <div className="text-overline text-muted-foreground mb-1">
                   Notas
                 </div>
                 <div className="text-sm whitespace-pre-wrap">{quote.notes}</div>
@@ -383,7 +388,8 @@ export default function PublicQuote() {
         <Button
           ref={downloadBtnRef}
           onClick={handleDownloadPdf}
-          className="w-full h-12 gap-2 bg-accent hover:bg-accent/90 text-white"
+          variant="accent"
+          className="w-full h-12 gap-2"
         >
           <Download className="h-4 w-4" />
           Descarregar PDF
@@ -392,21 +398,27 @@ export default function PublicQuote() {
         {/* Action card */}
 
         {responded ? (
-          <Card className={finalStatus === 'aceite' ? 'border-emerald-300 bg-emerald-50' : 'border-red-200 bg-red-50'}>
+          <Card
+            className={
+              finalStatus === 'aceite'
+                ? 'border-success/30 bg-success-soft text-success-soft-foreground'
+                : 'border-destructive/30 bg-destructive-soft text-destructive-soft-foreground'
+            }
+          >
             <CardContent className="pt-6 text-center">
               {finalStatus === 'aceite' ? (
                 <>
-                  <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto mb-2" />
-                  <div className="font-semibold text-emerald-900">Orçamento aceite</div>
-                  <p className="text-sm text-emerald-800 mt-1">
+                  <CheckCircle2 className="h-10 w-10 text-success mx-auto mb-2" />
+                  <div className="text-card-title">Orçamento aceite</div>
+                  <p className="text-sm mt-1">
                     {cs.name || 'A empresa'} foi notificado e entrará em contacto.
                   </p>
                 </>
               ) : (
                 <>
-                  <XCircle className="h-10 w-10 text-red-600 mx-auto mb-2" />
-                  <div className="font-semibold text-red-900">Resposta registada</div>
-                  <p className="text-sm text-red-800 mt-1">
+                  <XCircle className="h-10 w-10 text-destructive mx-auto mb-2" />
+                  <div className="text-card-title">Resposta registada</div>
+                  <p className="text-sm mt-1">
                     Obrigado pela sua resposta.
                   </p>
                 </>
@@ -416,7 +428,7 @@ export default function PublicQuote() {
         ) : (
           <Card>
             <CardContent className="pt-6 space-y-3">
-              <div className="font-semibold flex items-center gap-2">
+              <div className="text-card-title flex items-center gap-2">
                 <FileText className="h-4 w-4" /> O que decide?
               </div>
               <Textarea
@@ -425,16 +437,16 @@ export default function PublicQuote() {
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Mensagem (opcional) para a empresa..."
               />
-              <div className="flex gap-2">
+              <div className="hidden md:flex gap-2">
                 <Button
                   onClick={() => respond('accept')}
                   disabled={!!responding}
-                  className="flex-1 gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="flex-1 gap-2"
                 >
                   {responding === 'accept' ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <CheckCircle2 className="h-4 w-4" />
+                    <Check className="h-4 w-4" />
                   )}
                   Aceitar orçamento
                 </Button>
@@ -461,16 +473,30 @@ export default function PublicQuote() {
         </div>
       </div>
 
+      {pending && (
+        <MobileActionBar
+          secondary={{ label: 'Rejeitar', onClick: () => respond('reject'), disabled: !!responding }}
+          primary={{
+            label: 'Aceitar orçamento',
+            icon: Check,
+            onClick: () => respond('accept'),
+            loading: responding === 'accept',
+            disabled: !!responding,
+          }}
+        />
+      )}
+
       <div
         className={`fixed bottom-4 inset-x-0 px-4 z-40 md:hidden pointer-events-none transition-all duration-200 ${
-          showFloatingDownload ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+          !pending && showFloatingDownload ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
         }`}
-        aria-hidden={!showFloatingDownload}
+        aria-hidden={pending || !showFloatingDownload}
       >
         <div className="max-w-3xl mx-auto">
           <Button
             onClick={handleDownloadPdf}
-            className="pointer-events-auto w-full h-12 gap-2 bg-accent hover:bg-accent/90 text-white shadow-lg"
+            variant="accent"
+            className="pointer-events-auto w-full h-12 gap-2 shadow-lg"
           >
             <Download className="h-4 w-4" />
             Descarregar PDF

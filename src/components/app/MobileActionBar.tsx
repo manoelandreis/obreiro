@@ -13,6 +13,7 @@ interface MobileActionBarProps {
   secondary?: {
     label: string;
     onClick: () => void;
+    disabled?: boolean;
   };
   /** Conteúdo à esquerda das ações (ex.: o total do orçamento). */
   leading?: ReactNode;
@@ -29,7 +30,13 @@ export function MobileActionBar({ primary, secondary, leading }: MobileActionBar
       <div className="flex items-center gap-3">
         {leading && <div className="min-w-0 shrink-0">{leading}</div>}
         {secondary && (
-          <Button type="button" variant="outline" className="h-11 shrink-0" onClick={secondary.onClick}>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 shrink-0"
+            onClick={secondary.onClick}
+            disabled={secondary.disabled}
+          >
             {secondary.label}
           </Button>
         )}

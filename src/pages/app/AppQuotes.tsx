@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAppAuth } from '@/hooks/useAppAuth';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
   DropdownMenu,
@@ -26,13 +25,27 @@ import {
   CopyPlus,
   Trash2,
   CircleDot,
-  Wallet,
-  Coins,
   Check,
+  ChevronDown,
+  History,
+  ArrowLeft,
+  ArrowRight,
 } from 'lucide-react';
 import { SmartStatusBadge } from '@/components/app/QuoteStatusBadge';
 import { MobilePrimaryAction } from '@/components/app/MobilePrimaryAction';
 import { PageHeader } from '@/components/app/PageHeader';
+import {
+  ReceivablesWidget,
+  TrackingWidget,
+  WidgetCarousel,
+} from '@/components/app/QuotesOverview';
+import {
+  PERIOD_OPTIONS,
+  computeReceivables,
+  computeTracking,
+  periodRange,
+  type PeriodKey,
+} from '@/lib/quoteOverview';
 import {
   Sheet,
   SheetContent,
@@ -43,11 +56,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import { duplicateQuote } from '@/lib/duplicateQuote';
 import { buildQuoteShareUrl } from '@/lib/quoteSharing';
-import {
-  expandInstallments,
-  isWithinMonth,
-  type PaymentTerms,
-} from '@/lib/paymentTerms';
+import { expandInstallments, type PaymentTerms } from '@/lib/paymentTerms';
 
 
 type Status = 'rascunho' | 'enviado' | 'visto' | 'aceite' | 'rejeitado' | 'expirado';
@@ -84,12 +93,42 @@ const fmt = (v: number) =>
 const daysSince = (iso: string | Date) =>
   Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
 
+const PAGE_SIZE = 10;
+
+type StatusFilter = 'todos' | Status;
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+
+/** Lista compacta de páginas: 1 2 3 … 8 9 10 */
+function pageList(current: number, total: number): (number | 'gap')[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const set = new Set([1, 2, 3, total - 2, total - 1, total, current - 1, current, current + 1]);
+  const pages = [...set].filter((n) => n >= 1 && n <= total).sort((a, b) => a - b);
+  const out: (number | 'gap')[] = [];
+  pages.forEach((n, i) => {
+    if (i > 0 && n - pages[i - 1] > 1) out.push('gap');
+    out.push(n);
+  });
+  return out;
+}
+
 export default function AppQuotes() {
   const { user } = useAppAuth();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
   const [search, setSearch] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [period, setPeriod] = useState<PeriodKey>('month');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos');
+  const [page, setPage] = useState(1);
   const [sheet, setSheet] = useState<{ quote: QuoteRow; kind: 'actions' | 'share' } | null>(null);
 
 
@@ -101,6 +140,7 @@ export default function AppQuotes() {
       )
       .order('created_at', { ascending: false });
     if (data) setQuotes(data as any);
+    setLoaded(true);
   };
   useEffect(() => {
     if (user) void load();
@@ -173,40 +213,9 @@ export default function AppQuotes() {
     navigate(`/app/quotes/${res.id}`);
   };
 
-  const stats = useMemo(() => {
-    const now = new Date();
-    const accepted = quotes.filter((q) => q.status === 'aceite');
-    const acceptedThisMonth = accepted.filter((q) => {
-      const ref = q.responded_at ?? q.created_at;
-      return ref && isWithinMonth(new Date(ref), now);
-    });
-    let receivableThisMonth = 0;
-    let receivableCount = 0;
-    for (const q of accepted) {
-      const anchor = q.responded_at ?? q.sent_at ?? q.created_at;
-      const parts = expandInstallments(
-        q.payment_terms ?? null,
-        Number(q.total || 0),
-        anchor,
-      );
-      let any = false;
-      for (const p of parts) {
-        if (isWithinMonth(p.dueDate, now)) {
-          receivableThisMonth += p.amount;
-          any = true;
-        }
-      }
-      if (any) receivableCount++;
-    }
-    return {
-      acceptedThisMonthTotal: acceptedThisMonth.reduce((a, q) => a + Number(q.total || 0), 0),
-      acceptedCountThisMonth: acceptedThisMonth.length,
-      receivableThisMonth,
-      receivableCount,
-      totalAllQuotes: quotes.reduce((a, q) => a + Number(q.total || 0), 0),
-      totalCount: quotes.length,
-    };
-  }, [quotes]);
+  const range = useMemo(() => periodRange(period), [period]);
+  const tracking = useMemo(() => computeTracking(quotes, range), [quotes, range]);
+  const receivables = useMemo(() => computeReceivables(quotes, range), [quotes, range]);
 
   // Compute payment-due days for an accepted quote (oldest overdue installment)
   const paymentDueDays = (q: QuoteRow): number | null => {
@@ -221,19 +230,67 @@ export default function AppQuotes() {
     return max || null;
   };
 
-  const filtered = quotes.filter((q) =>
-    [q.title, q.app_clients?.name, q.client_snapshot?.name]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(search.toLowerCase()),
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { todos: quotes.length };
+    for (const q of quotes) c[q.status] = (c[q.status] ?? 0) + 1;
+    return c;
+  }, [quotes]);
+
+  const filtered = quotes.filter(
+    (q) =>
+      (statusFilter === 'todos' || q.status === statusFilter) &&
+      [q.title, q.app_clients?.name, q.client_snapshot?.name]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(search.toLowerCase()),
   );
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const filterOptions: { value: StatusFilter; label: string }[] = [
+    { value: 'todos', label: 'Todos' },
+    ...STATUS_OPTIONS,
+  ];
+  const activeFilterLabel = filterOptions.find((o) => o.value === statusFilter)?.label ?? 'Todos';
+
+  const periodLabel = PERIOD_OPTIONS.find((o) => o.value === period)?.label ?? 'Este mês';
+
+  const periodMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="gap-2">
+          <History className="h-4 w-4" />
+          {periodLabel}
+          <ChevronDown className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        {PERIOD_OPTIONS.map((o) => (
+          <DropdownMenuItem key={o.value} onClick={() => setPeriod(o.value)}>
+            <span className="flex-1">{o.label}</span>
+            {period === o.value && <Check className="h-4 w-4" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const showViewed = () => {
+    setStatusFilter('visto');
+    setSearch('');
+    setPage(1);
+    document.getElementById('quotes-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-24 md:pb-0">
       <PageHeader
         title="Orçamentos"
-        description="Crie e gerencie os seus orçamentos."
+        description="Crie, envie e acompanhe os seus orçamentos."
+        trailing={periodMenu}
         actions={
           <Button asChild className="gap-2">
             <Link to="/app/quotes/new">
@@ -249,194 +306,313 @@ export default function AppQuotes() {
         hideInline
       />
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <StatCard
-          icon={Wallet}
-          label="Aprovado este mês"
-          value={fmt(stats.acceptedThisMonthTotal)}
-          accent="text-success-soft-foreground"
-          bg="bg-success-soft"
-          footnote={
-            stats.acceptedCountThisMonth > 0
-              ? `↗ ${stats.acceptedCountThisMonth} ${stats.acceptedCountThisMonth === 1 ? 'orçamento aceite' : 'orçamentos aceites'}`
-              : 'Sem orçamentos aceites este mês'
-          }
-        />
-        <StatCard
-          icon={Coins}
-          label="A receber este mês"
-          value={fmt(stats.receivableThisMonth)}
-          accent="text-accent"
-          bg="bg-accent/10"
-          footnote={
-            stats.receivableCount > 0
-              ? `${stats.receivableCount} ${stats.receivableCount === 1 ? 'pagamento pendente' : 'pagamentos pendentes'}`
-              : 'Sem pagamentos previstos'
-          }
-        />
-        <StatCard
-          icon={FileText}
-          label="Total em orçamentos"
-          value={fmt(stats.totalAllQuotes)}
-          accent="text-primary"
-          bg="bg-primary/10"
-          footnote={`acumulado · ${stats.totalCount} ${stats.totalCount === 1 ? 'orçamento' : 'orçamentos'}`}
-        />
-      </div>
-
-      <Card>
-        <CardContent className="pt-6">
-          <div className="relative mb-4">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Pesquisar por orçamentos"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
+      {loaded && quotes.length === 0 ? (
+        <section className="rounded-lg border border-border bg-card px-6 py-16 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-md bg-accent-soft text-accent-soft-foreground">
+            <FileText className="h-6 w-6" />
           </div>
+          <h2 className="text-h3 mt-4">Crie o seu primeiro orçamento</h2>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+            Junte os serviços e materiais, envie o link ao cliente e acompanhe aqui quando o vir e responder.
+          </p>
+          <Button asChild className="mt-6 hidden gap-2 md:inline-flex">
+            <Link to="/app/quotes/new">
+              <Plus className="h-4 w-4" /> Novo orçamento
+            </Link>
+          </Button>
+        </section>
+      ) : (
+        <>
+          <WidgetCarousel>
+            {[
+              <TrackingWidget key="tracking" {...tracking} onShowViewed={showViewed} />,
+              <ReceivablesWidget
+                key="receivables"
+                approved={receivables.approved}
+                open={receivables.open}
+                received={null}
+              />,
+            ]}
+          </WidgetCarousel>
 
-          {filtered.length === 0 ? (
-            <div className="text-center py-12 space-y-3">
-              <FileText className="h-10 w-10 text-muted-foreground mx-auto" />
-              <p className="text-muted-foreground">Sem orçamentos. Crie o primeiro.</p>
-              <Link to="/app/quotes/new">
-                <Button className="gap-2">
-                  <Plus className="h-4 w-4" /> Novo Orçamento
-                </Button>
-              </Link>
-            </div>
-          ) : (
-            <div className="divide-y divide-border">
-              {filtered.map((q) => {
-                const clientName = q.app_clients?.name ?? q.client_snapshot?.name ?? null;
-                const dueDays = paymentDueDays(q);
-                return isMobile ? (
-                  <div
-                    key={q.id}
-                    className="py-4 cursor-pointer hover:bg-muted/30 -mx-2 px-2 rounded"
-                    onClick={() => navigate(`/app/quotes/${q.id}`)}
-                  >
-                    <div className="font-semibold flex items-center gap-2 min-w-0">
-                      <span className="truncate">{q.title}</span>
-                      <SmartStatusBadge
-                        status={q.status}
-                        viewed_at={q.viewed_at}
-                        payment_due_days={dueDays}
-                      />
-                    </div>
-                    <div className="text-sm text-muted-foreground mt-1">
-                      {new Date(q.created_at).toLocaleDateString('pt-PT')}
-                      {clientName ? ` · ${clientName}` : ''}
-                    </div>
-                    <div className="flex items-center justify-between mt-3">
-                      <div className="font-bold text-foreground tabular-nums">
-                        {fmt(Number(q.total))}
-                      </div>
-                      <div onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="gap-2"
-                          onClick={() => setSheet({ quote: q, kind: 'actions' })}
+          <section id="quotes-table" className="scroll-mt-24 rounded-lg border border-border bg-card">
+            <header className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between md:px-5">
+              <div className="hidden items-center gap-3 md:flex">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-card">
+                  <FileText className="h-4 w-4 text-muted-foreground" />
+                </div>
+                <h2 className="text-card-title">Orçamentos</h2>
+              </div>
+
+              <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                {/* Filtro — web: menu; mobile: chips */}
+                <div className="hidden md:block">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="gap-2">
+                        {activeFilterLabel}
+                        <span className="rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+                          {counts[statusFilter] ?? 0}
+                        </span>
+                        <ChevronDown className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      {filterOptions.map((o) => (
+                        <DropdownMenuItem
+                          key={o.value}
+                          onClick={() => {
+                            setStatusFilter(o.value);
+                            setPage(1);
+                          }}
                         >
-                          <MoreHorizontal className="h-4 w-4" /> Ações
-                        </Button>
+                          <span className="flex-1">{o.label}</span>
+                          <span className="text-xs text-muted-foreground">{counts[o.value] ?? 0}</span>
+                          {statusFilter === o.value && <Check className="ml-2 h-4 w-4" />}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+
+                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {filterOptions.map((o) => {
+                    const on = statusFilter === o.value;
+                    return (
+                      <button
+                        key={o.value}
+                        type="button"
+                        onClick={() => {
+                          setStatusFilter(o.value);
+                          setPage(1);
+                        }}
+                        className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${
+                          on
+                            ? 'border-brand-dark bg-brand-dark text-primary-foreground'
+                            : 'border-border bg-card text-foreground'
+                        }`}
+                      >
+                        {o.label}
+                        <span className={on ? 'opacity-80' : 'text-muted-foreground'}>{counts[o.value] ?? 0}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="relative md:w-72">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Pesquisar orçamentos"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(1);
+                    }}
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+            </header>
+
+            {/* Cabeçalho das colunas (web) */}
+            <div className="hidden border-y border-border bg-muted/50 px-5 py-3 text-xs text-muted-foreground md:grid md:grid-cols-[minmax(0,1fr)_96px_250px_110px_220px] md:gap-4">
+              <div>Orçamento</div>
+              <div>Data</div>
+              <div>Estado</div>
+              <div className="text-right">Valor</div>
+              <div />
+            </div>
+
+            {filtered.length === 0 ? (
+              <div className="space-y-3 border-t border-border px-4 py-12 text-center md:border-t-0">
+                <FileText className="mx-auto h-10 w-10 text-muted-foreground" />
+                <p className="text-muted-foreground">Nenhum orçamento encontrado.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border">
+                {pageRows.map((q) => {
+                  const clientName = q.app_clients?.name ?? q.client_snapshot?.name ?? null;
+                  const dueDays = paymentDueDays(q);
+                  const date = new Date(q.created_at).toLocaleDateString('pt-PT');
+                  return isMobile ? (
+                    <div
+                      key={q.id}
+                      className="flex cursor-pointer items-start gap-3 px-4 py-3 active:bg-muted/50"
+                      onClick={() => navigate(`/app/quotes/${q.id}`)}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-semibold">{q.title}</div>
+                        <div className="mt-0.5 truncate text-sm text-muted-foreground">
+                          {date}
+                          {clientName ? ` · ${clientName}` : ''}
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    key={q.id}
-                    className="py-4 flex items-center gap-4 flex-wrap cursor-pointer hover:bg-muted/30 -mx-2 px-2 rounded"
-                    onClick={() => navigate(`/app/quotes/${q.id}`)}
-                  >
-                    <div className="flex-1 min-w-[220px]">
-                      <div className="font-semibold flex items-center gap-2 flex-wrap">
-                        <span className="truncate">{q.title}</span>
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <div className="font-bold tabular-nums">{fmt(Number(q.total))}</div>
                         <SmartStatusBadge
                           status={q.status}
                           viewed_at={q.viewed_at}
                           payment_due_days={dueDays}
                         />
                       </div>
-                      <div className="text-sm text-muted-foreground mt-1">
-                        {new Date(q.created_at).toLocaleDateString('pt-PT')}
-                        {clientName ? ` · ${clientName}` : ''}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="-mr-2 shrink-0"
+                        aria-label="Ações"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSheet({ quote: q, kind: 'actions' });
+                        }}
+                      >
+                        <MoreHorizontal className="h-5 w-5" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div
+                      key={q.id}
+                      className="grid cursor-pointer items-center gap-4 px-5 py-3 hover:bg-muted/30 md:grid-cols-[minmax(0,1fr)_96px_250px_110px_220px]"
+                      onClick={() => navigate(`/app/quotes/${q.id}`)}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-xs font-semibold text-muted-foreground">
+                          {initials(clientName ?? q.title)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium">{q.title}</div>
+                          <div className="truncate text-sm text-muted-foreground">{clientName ?? '—'}</div>
+                        </div>
+                      </div>
+
+                      <div className="text-sm text-muted-foreground tabular-nums">{date}</div>
+
+                      <div className="min-w-0">
+                        <SmartStatusBadge
+                          status={q.status}
+                          viewed_at={q.viewed_at}
+                          payment_due_days={dueDays}
+                        />
+                      </div>
+
+                      <div className="text-right text-sm font-semibold tabular-nums">
+                        {fmt(Number(q.total))}
+                      </div>
+
+                      <div
+                        className="flex items-center justify-end gap-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="sm" className="gap-2">
+                              <MoreHorizontal className="h-4 w-4" /> Ações
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuItem onClick={() => navigate(`/app/quotes/${q.id}`)}>
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDuplicate(q)}>
+                              <CopyPlus className="mr-2 h-4 w-4" /> Duplicar
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuLabel className="flex items-center gap-2 text-xs">
+                              <CircleDot className="h-3.5 w-3.5" /> Mudar estado
+                            </DropdownMenuLabel>
+                            {STATUS_OPTIONS.map((st) => (
+                              <DropdownMenuItem key={st.value} onClick={() => updateStatus(q, st.value)}>
+                                <span className="flex-1">{st.label}</span>
+                                {q.status === st.value && <Check className="h-3.5 w-3.5" />}
+                              </DropdownMenuItem>
+                            ))}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => handleDelete(q.id)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button size="sm" className="gap-2">
+                              <Share2 className="h-4 w-4" /> Partilhar
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuItem onClick={() => shareEmail(q)}>
+                              <Mail className="mr-2 h-4 w-4" /> Enviar por email
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => shareWhatsapp(q)}>
+                              <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => copyLink(q)}>
+                              <Link2 className="mr-2 h-4 w-4" /> Copiar link
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </div>
+                  );
+                })}
+              </div>
+            )}
 
-                    <div className="font-bold text-foreground tabular-nums">
-                      {fmt(Number(q.total))}
-                    </div>
+            {pageCount > 1 && (
+              <nav
+                aria-label="Paginação"
+                className="flex items-center justify-between gap-2 border-t border-border p-4 md:px-5"
+              >
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  disabled={currentPage === 1}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Anterior</span>
+                </Button>
 
-                    {/* Actions */}
-                    <div
-                      className="flex items-center gap-2"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="outline" size="sm" className="gap-2">
-                            <MoreHorizontal className="h-4 w-4" /> Ações
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56">
-                          <DropdownMenuItem onClick={() => navigate(`/app/quotes/${q.id}`)}>
-                            <Pencil className="h-4 w-4 mr-2" /> Editar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDuplicate(q)}>
-                            <CopyPlus className="h-4 w-4 mr-2" /> Duplicar
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuLabel className="flex items-center gap-2 text-xs">
-                            <CircleDot className="h-3.5 w-3.5" /> Mudar estado
-                          </DropdownMenuLabel>
-                          {STATUS_OPTIONS.map((s) => (
-                            <DropdownMenuItem
-                              key={s.value}
-                              onClick={() => updateStatus(q, s.value)}
-                            >
-                              <span className="flex-1">{s.label}</span>
-                              {q.status === s.value && <Check className="h-3.5 w-3.5" />}
-                            </DropdownMenuItem>
-                          ))}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => handleDelete(q.id)}
-                            className="text-destructive focus:text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" /> Eliminar
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                <div className="hidden items-center gap-2 md:flex">
+                  {pageList(currentPage, pageCount).map((n, i) =>
+                    n === 'gap' ? (
+                      <span key={`gap-${i}`} className="px-1 text-muted-foreground">
+                        …
+                      </span>
+                    ) : (
+                      <Button
+                        key={n}
+                        variant={n === currentPage ? 'secondary' : 'outline'}
+                        size="sm"
+                        className="w-10 px-0"
+                        aria-current={n === currentPage ? 'page' : undefined}
+                        onClick={() => setPage(n)}
+                      >
+                        {n}
+                      </Button>
+                    ),
+                  )}
+                </div>
+                <span className="text-sm text-muted-foreground md:hidden">
+                  {currentPage} / {pageCount}
+                </span>
 
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button size="sm" className="gap-2">
-                            <Share2 className="h-4 w-4" /> Partilhar
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuItem onClick={() => shareEmail(q)}>
-                            <Mail className="h-4 w-4 mr-2" /> Enviar por email
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => shareWhatsapp(q)}>
-                            <MessageCircle className="h-4 w-4 mr-2" /> WhatsApp
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => copyLink(q)}>
-                            <Link2 className="h-4 w-4 mr-2" /> Copiar link
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  disabled={currentPage === pageCount}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  <span className="hidden sm:inline">Seguinte</span> <ArrowRight className="h-4 w-4" />
+                </Button>
+              </nav>
+            )}
+          </section>
+        </>
+      )}
 
       <Sheet open={!!sheet} onOpenChange={(o) => !o && setSheet(null)}>
         <SheetContent
@@ -458,7 +634,7 @@ export default function AppQuotes() {
               <div className="px-2 pb-6">
                 {sheet.kind === 'actions' ? (
                   <div className="flex flex-col">
-                    <div className="px-3 pt-4 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-2">
+                    <div className="px-3 pt-4 pb-2 text-overline text-muted-foreground flex items-center gap-2">
                       <CircleDot className="h-3.5 w-3.5" /> Mudar estado
                     </div>
                     {STATUS_OPTIONS.map((s) => (
@@ -472,13 +648,13 @@ export default function AppQuotes() {
                       >
                         <span>{s.label}</span>
                         {sheet.quote.status === s.value && (
-                          <Check className="h-5 w-5 text-accent" />
+                          <Check className="h-5 w-5 text-primary" />
                         )}
                       </button>
                     ))}
 
                     <div className="h-px bg-border my-2 mx-3" />
-                    <div className="px-3 pt-4 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-2">
+                    <div className="px-3 pt-4 pb-2 text-overline text-muted-foreground flex items-center gap-2">
                       <Share2 className="h-3.5 w-3.5" /> Partilhar
                     </div>
                     <SheetButton
@@ -601,31 +777,5 @@ function SheetButton({
       <Icon className="h-5 w-5" />
       <span>{label}</span>
     </button>
-  );
-}
-
-
-function StatCard({ icon: Icon, label, value, accent, bg, footnote }: any) {
-  return (
-    <Card>
-      <CardContent className="pt-6">
-        <div className="flex items-start justify-between">
-          <div className="min-w-0">
-            <div className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
-              {label}
-            </div>
-            <div className="mt-3 text-3xl font-bold truncate">{value}</div>
-            {footnote && (
-              <div className="text-xs text-muted-foreground mt-1">{footnote}</div>
-            )}
-          </div>
-          <div
-            className={`h-10 w-10 rounded-xl ${bg} flex items-center justify-center shrink-0`}
-          >
-            <Icon className={`h-5 w-5 ${accent}`} />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
   );
 }

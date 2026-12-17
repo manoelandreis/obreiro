@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { lovable } from '@/integrations/lovable/index';
 import { toast } from 'sonner';
 
-export function GoogleAuthButton({ label = 'Continuar com o Google' }: { label?: string }) {
+export function GoogleAuthButton({ label = 'Continuar com Google' }: { label?: string }) {
   const [loading, setLoading] = useState(false);
 
   const handleClick = async () => {
@@ -34,7 +34,7 @@ export function GoogleAuthButton({ label = 'Continuar com o Google' }: { label?:
       <div className="relative my-5">
         <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border" /></div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-card px-2 text-muted-foreground">ou continue com email</span>
+          <span className="bg-card px-2 text-muted-foreground">ou com email</span>
         </div>
       </div>
     </>

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import obreiroLogo from '@/assets/obreiro-logo.png.asset.json';
+import { AuthLayout } from '@/components/app/AuthLayout';
 
 export default function AppForgotPassword() {
   const [email, setEmail] = useState('');
@@ -25,56 +25,50 @@ export default function AppForgotPassword() {
       return;
     }
     setSent(true);
-    toast.success('Email enviado. Verifique a sua caixa de entrada.');
   };
 
+  const label = sent ? 'Reenviar link' : 'Enviar link';
+
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center space-y-3">
-          <div className="mx-auto rounded-sm overflow-hidden" style={{ width: 56, height: 56 }}>
-            <img src={obreiroLogo.url} alt="Obreiro" className="w-full h-full object-contain" />
-          </div>
-          <CardTitle className="font-heading text-2xl">Recuperar palavra-passe</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Indique o seu email e enviaremos um link para redefinir a palavra-passe.
-          </p>
-        </CardHeader>
-        <CardContent>
-          {sent ? (
-            <div className="text-center space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Se existir uma conta associada a <strong>{email}</strong>, receberá um email com instruções.
-              </p>
-              <Button asChild variant="outline" className="w-full">
-                <Link to="/app/login">Voltar ao login</Link>
-              </Button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'A enviar...' : 'Enviar link'}
-              </Button>
-            </form>
-          )}
-          <p className="text-sm text-muted-foreground text-center mt-6">
-            Lembrou-se da palavra-passe?{' '}
-            <Link to="/app/login" className="text-primary font-medium hover:underline">
-              Entrar
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthLayout
+      title="Recuperar palavra-passe"
+      subtitle="Enviamos um link para criar uma nova."
+      formId="forgot-form"
+      mobileAction={{ label: loading ? 'A enviar...' : label, loading }}
+      footer={
+        <p>
+          <Link to="/app/login" className="hover:text-foreground hover:underline">
+            Voltar a entrar
+          </Link>
+        </p>
+      }
+    >
+      <form id="forgot-form" onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <Button type="submit" className="w-full max-md:sr-only" disabled={loading}>
+          {loading ? 'A enviar...' : label}
+        </Button>
+      </form>
+
+      {sent && (
+        <div
+          role="status"
+          className="mt-4 flex items-start gap-3 rounded-md bg-muted/60 p-3 text-sm"
+        >
+          <Mail className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>Se existir uma conta com este email, recebe o link em poucos minutos. Veja também o spam.</p>
+        </div>
+      )}
+    </AuthLayout>
   );
 }

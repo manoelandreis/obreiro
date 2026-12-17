@@ -1,5 +1,8 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { FileText, Users, Building2, ShieldCheck, HelpCircle } from 'lucide-react';
+import { FileText, Users, Building2, ShieldCheck, MessageCircle, Mail, Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/app/PageHeader';
+import { SUPPORT_EMAIL, supportWhatsappUrl } from '@/lib/support';
 
 type FaqItem = { q: string; a: React.ReactNode };
 type FaqSection = { id: string; title: string; description: string; icon: React.ElementType; items: FaqItem[] };
@@ -174,51 +177,96 @@ const sections: FaqSection[] = [
 ];
 
 export default function AppHelp() {
+  const whatsappUrl = supportWhatsappUrl('Olá! Preciso de ajuda com o Obreiro.');
+
+  const contacts = [
+    {
+      icon: MessageCircle,
+      title: 'WhatsApp',
+      description: 'Resposta em horário de expediente, normalmente no mesmo dia.',
+      action: whatsappUrl ? (
+        <Button asChild variant="outline" size="sm">
+          <a href={whatsappUrl} target="_blank" rel="noreferrer">Abrir conversa</a>
+        </Button>
+      ) : (
+        <Button variant="outline" size="sm" disabled title="Contacto de WhatsApp ainda não configurado">
+          Abrir conversa
+        </Button>
+      ),
+    },
+    {
+      icon: Mail,
+      title: 'Email',
+      description: SUPPORT_EMAIL,
+      action: (
+        <Button asChild variant="outline" size="sm">
+          <a href={`mailto:${SUPPORT_EMAIL}`}>Enviar email</a>
+        </Button>
+      ),
+    },
+    {
+      icon: Sparkles,
+      title: 'Primeiro orçamento',
+      description: 'Como criar e enviar o seu primeiro orçamento.',
+      action: (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => document.getElementById('orcamentos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        >
+          Ver guia
+        </Button>
+      ),
+    },
+  ];
+
   return (
-    <div className="max-w-3xl mx-auto space-y-8">
-      <header className="space-y-2">
-        <div className="flex items-center gap-2 text-accent">
-          <HelpCircle className="h-5 w-5" />
-          <span className="text-xs font-medium uppercase tracking-wide">Centro de ajuda</span>
-        </div>
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold text-foreground">Como podemos ajudar?</h1>
-        <p className="text-muted-foreground">
-          Respostas rápidas às dúvidas mais comuns sobre o Obreiro.
-        </p>
-      </header>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <PageHeader title="Ajuda" description="Respostas rápidas. Se não encontrar, fale connosco." />
 
-      <div className="space-y-6">
-        {sections.map((section) => (
-          <section
-            key={section.id}
-            id={section.id}
-            className="rounded-2xl border border-border bg-card p-5 sm:p-6"
-          >
-            <div className="flex items-start gap-3 mb-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
-                <section.icon className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="font-heading text-lg font-semibold text-foreground">{section.title}</h2>
-                <p className="text-sm text-muted-foreground">{section.description}</p>
-              </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        {contacts.map((c) => (
+          <section key={c.title} className="flex flex-col rounded-lg border border-border bg-card p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-accent-soft text-accent-soft-foreground">
+              <c.icon className="h-5 w-5" />
             </div>
-
-            <Accordion type="single" collapsible className="w-full">
-              {section.items.map((item, idx) => (
-                <AccordionItem key={idx} value={`${section.id}-${idx}`}>
-                  <AccordionTrigger className="text-left text-sm sm:text-base font-medium">
-                    {item.q}
-                  </AccordionTrigger>
-                  <AccordionContent className="text-sm text-muted-foreground leading-relaxed">
-                    {item.a}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
+            <h2 className="text-card-title mt-4">{c.title}</h2>
+            <p className="mt-1 text-sm text-muted-foreground break-words">{c.description}</p>
+            <div className="mt-4">{c.action}</div>
           </section>
         ))}
       </div>
+
+      <section className="rounded-lg border border-border bg-card p-5 md:p-6">
+        <h2 className="text-h3">Perguntas frequentes</h2>
+
+        <div className="mt-4 space-y-6">
+          {sections.map((section) => (
+            <div key={section.id} id={section.id} className="scroll-mt-24">
+              <div className="mb-2 flex items-center gap-2 text-overline text-muted-foreground">
+                <section.icon className="h-3.5 w-3.5" />
+                {section.title}
+              </div>
+              <Accordion type="single" collapsible className="w-full space-y-2">
+                {section.items.map((item, idx) => (
+                  <AccordionItem
+                    key={idx}
+                    value={`${section.id}-${idx}`}
+                    className="rounded-lg border border-border px-4"
+                  >
+                    <AccordionTrigger className="py-4 text-left text-base font-semibold hover:no-underline">
+                      {item.q}
+                    </AccordionTrigger>
+                    <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+                      {item.a}
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

@@ -5,13 +5,12 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAppAuth } from '@/hooks/useAppAuth';
 import { toast } from 'sonner';
-import obreiroLogo from '@/assets/obreiro-logo.png.asset.json';
 import { evaluatePassword } from '@/lib/passwordPolicy';
 import { PasswordStrengthMeter } from '@/components/app/PasswordStrengthMeter';
 import { GoogleAuthButton } from '@/components/app/GoogleAuthButton';
+import { AuthLayout } from '@/components/app/AuthLayout';
 
 const emailSchema = z.string().trim().toLowerCase().email().max(255);
 
@@ -75,69 +74,78 @@ export default function AppSignup() {
   const err = 'border-destructive focus-visible:ring-destructive';
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center space-y-3">
-          <div className="mx-auto rounded-sm overflow-hidden" style={{ width: 56, height: 56 }}>
-            <img src={obreiroLogo.url} alt="Obreiro" className="w-full h-full object-contain" />
-          </div>
-          <CardTitle className="font-heading text-2xl">Criar conta Obreiro</CardTitle>
-          <p className="text-sm text-muted-foreground">Comece a gerir o seu negócio em minutos.</p>
-        </CardHeader>
-        <CardContent>
-          <GoogleAuthButton label="Criar conta com o Google" />
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            <div>
-              <Label htmlFor="name">Nome</Label>
-              <Input
-                id="name"
-                autoComplete="name"
-                value={fullName}
-                onChange={(e) => { setFullName(e.target.value); if (errors.name) setErrors({ ...errors, name: undefined }); }}
-                aria-invalid={!!errors.name}
-                className={errors.name ? err : ''}
-              />
-              {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
-            </div>
-            <div>
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value); if (errors.email) setErrors({ ...errors, email: undefined }); }}
-                aria-invalid={!!errors.email}
-                className={errors.email ? err : ''}
-              />
-              {errors.email && <p className="text-xs text-destructive mt-1">{errors.email}</p>}
-            </div>
-            <div>
-              <Label htmlFor="password">Palavra-passe</Label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => { setPassword(e.target.value); if (errors.password) setErrors({ ...errors, password: undefined }); }}
-                aria-invalid={!!errors.password}
-                className={errors.password ? err : ''}
-              />
-              <PasswordStrengthMeter evaluation={pwEval} show={password.length > 0} />
-              {errors.password && <p className="text-xs text-destructive mt-1">{errors.password}</p>}
-            </div>
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'A criar...' : 'Criar conta'}
-            </Button>
-          </form>
-          <p className="text-sm text-muted-foreground text-center mt-6">
+    <AuthLayout
+      title="Criar conta"
+      subtitle="Grátis. Sem cartão."
+      formId="signup-form"
+      mobileAction={{ label: loading ? 'A criar...' : 'Criar conta grátis', loading }}
+      footer={
+        <>
+          <p>
             Já tem conta?{' '}
-            <Link to="/app/login" className="text-primary font-medium hover:underline">
+            <Link to="/app/login" className="font-medium text-primary hover:underline">
               Entrar
             </Link>
           </p>
-        </CardContent>
-      </Card>
-    </div>
+          <p className="text-xs">
+            Ao criar conta aceita a{' '}
+            <Link to="/privacidade" className="underline hover:text-foreground">
+              Política de privacidade
+            </Link>
+            .
+          </p>
+        </>
+      }
+    >
+      <GoogleAuthButton />
+      <form id="signup-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div className="space-y-1.5">
+          <Label htmlFor="name">Nome</Label>
+          <Input
+            id="name"
+            autoComplete="name"
+            value={fullName}
+            onChange={(e) => { setFullName(e.target.value); if (errors.name) setErrors({ ...errors, name: undefined }); }}
+            aria-invalid={!!errors.name}
+            className={errors.name ? err : ''}
+          />
+          {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => { setEmail(e.target.value); if (errors.email) setErrors({ ...errors, email: undefined }); }}
+            aria-invalid={!!errors.email}
+            className={errors.email ? err : ''}
+          />
+          {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="password">Palavra-passe</Label>
+          <Input
+            id="password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => { setPassword(e.target.value); if (errors.password) setErrors({ ...errors, password: undefined }); }}
+            aria-invalid={!!errors.password}
+            className={errors.password ? err : ''}
+          />
+          <PasswordStrengthMeter evaluation={pwEval} show={password.length > 0} />
+          {errors.password ? (
+            <p className="text-xs text-destructive">{errors.password}</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">Mínimo 8 caracteres.</p>
+          )}
+        </div>
+        <Button type="submit" className="w-full max-md:sr-only" disabled={loading}>
+          {loading ? 'A criar...' : 'Criar conta grátis'}
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

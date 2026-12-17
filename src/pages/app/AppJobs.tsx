@@ -103,7 +103,7 @@ export default function AppJobs() {
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
-          <h1 className="font-heading text-3xl font-bold">Trabalhos</h1>
+          <h1 className="text-h1">Trabalhos</h1>
           <p className="text-muted-foreground">Gerir orçamentos e serviços em curso.</p>
         </div>
         <Button className="gap-2" onClick={() => setOpenNew(true)}><Plus className="h-4 w-4" /> Novo Trabalho</Button>

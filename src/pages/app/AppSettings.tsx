@@ -151,7 +151,7 @@ export default function AppSettings() {
   return (
     <div className="space-y-6 max-w-3xl mx-auto">
       <div>
-        <h1 className="font-heading text-3xl font-bold">Conta</h1>
+        <h1 className="text-h1">Conta</h1>
         <p className="text-muted-foreground">Gira o seu perfil e segurança.</p>
       </div>
 

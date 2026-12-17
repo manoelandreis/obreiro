@@ -73,7 +73,7 @@ export default function AppLayout() {
         <div className="min-h-screen bg-background">
           <header className="flex items-center justify-between gap-3 px-4 md:px-8 h-14 border-b border-border bg-card sticky top-0 z-30">
             <NavLink to="/" className="flex items-center gap-2">
-              <img src={obreiroLogo.url} alt="Obreiro" className="h-8 w-8 rounded-[10px] object-contain" />
+              <img src={obreiroLogo.url} alt="Obreiro" className="h-8 w-8 rounded-sm object-contain" />
               <span className="font-heading text-base font-bold tracking-tight">Obreiro</span>
             </NavLink>
             <Button size="sm" variant="ghost" asChild><NavLink to="/app/login">Entrar</NavLink></Button>
@@ -90,7 +90,7 @@ export default function AppLayout() {
       <div className="p-5 flex items-center gap-2.5">
         {!logoError && (
           <div
-            className="rounded-[10px] overflow-hidden flex items-center justify-center bg-card shrink-0"
+            className="rounded-sm overflow-hidden flex items-center justify-center bg-card shrink-0"
             style={{ width: 32, height: 32 }}
           >
             <img
@@ -170,7 +170,7 @@ export default function AppLayout() {
           <div className="flex items-center gap-2">
             {!logoError && (
               <div
-                className="rounded-[10px] overflow-hidden flex items-center justify-center bg-card shrink-0"
+                className="rounded-sm overflow-hidden flex items-center justify-center bg-card shrink-0"
                 style={{ width: 32, height: 32 }}
               >
                 <img

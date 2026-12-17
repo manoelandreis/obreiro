@@ -7,14 +7,14 @@
 @layer base {
   :root {
     /* ── Handy Flow Palette ── Navy + Burnt Orange ── */
-    --background: 0 0% 96%;          /* #F5F5F5 Light Grey */
+    --background: 240 20% 99%;          /* #FCFCFD — fundo das páginas */
     --foreground: 212 47% 11%;       /* #0F1B2A Ink */
 
     --card: 0 0% 100%;
     --card-foreground: 212 47% 11%;
 
     --hero-wash: 28 63% 91%;         /* #F6E6D8 — véu quente sobre a foto do hero */
-    --nav-background: 0 0% 100%;     /* Navbar da landing — branco (= card) */
+    --nav-background: 240 20% 99%;      /* #FCFCFD */
 
     --popover: 0 0% 100%;
     --popover-foreground: 212 47% 11%;
@@ -22,10 +22,10 @@
     --primary: 27 92% 47%;           /* #E8730A Burnt Orange — brand */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 96%;           /* Light Grey surface */
+    --secondary: 240 20% 99%;           /* #FCFCFD */
     --secondary-foreground: 212 47% 11%;
 
-    --muted: 216 11% 93%;            /* #ECEEF0 */
+    --muted: 210 11% 93%;               /* #EBEDEF */
     --muted-foreground: 0 0% 33%;    /* #555555 Slate */
 
     --accent: 27 92% 47%;            /* #E8730A Burnt Orange */
@@ -59,8 +59,8 @@
     --destructive-soft: 0 80% 96%;
     --destructive-soft-foreground: 0 64% 38%;
 
-    --border: 216 11% 93%;           /* #ECEEF0 subtle */
-    --input: 216 11% 88%;
+    --border: 225 9% 91%;               /* #E7E8EB */
+    --input: 214 11% 88%;               /* #DDE0E4 */
     --ring: 27 92% 47%;
 
     --radius: 0.875rem;              /* 14px */
@@ -70,13 +70,13 @@
     --shadow-lg: 0 10px 40px hsl(212 47% 11% / 0.08);
     --shadow-accent: 0 4px 14px hsl(27 92% 47% / 0.3);
 
-    --sidebar-background: 212 55% 15%;
-    --sidebar-foreground: 0 0% 96%;
+    --sidebar-background: 240 20% 99%;  /* sidebar clara */
+    --sidebar-foreground: 212 46% 11%;
     --sidebar-primary: 27 92% 47%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 212 55% 20%;
-    --sidebar-accent-foreground: 0 0% 96%;
-    --sidebar-border: 212 55% 22%;
+    --sidebar-accent: 30 100% 95%;       /* item ativo */
+    --sidebar-accent-foreground: 27 92% 35%;
+    --sidebar-border: 225 9% 91%;
     --sidebar-ring: 27 92% 47%;
   }
 
@@ -130,6 +130,17 @@
     font-family: 'Poppins', system-ui, sans-serif;
     letter-spacing: -0.02em;
   }
+}
+
+@layer components {
+  /* Tipografia — igual aos estilos de texto do Figma («Obreiro.pt – Design System») */
+  .text-display { @apply font-heading text-4xl leading-[44px] font-semibold tracking-tight; }
+  .text-h1 { @apply font-heading text-[28px] leading-9 font-semibold tracking-tight; }
+  .text-h2 { @apply font-heading text-2xl leading-8 font-semibold; }
+  .text-h3 { @apply font-heading text-xl leading-7 font-semibold; }
+  .text-card-title { @apply font-heading text-lg leading-[26px] font-semibold; }
+  .text-overline { @apply text-[11px] leading-4 font-bold uppercase tracking-wide; }
+  .text-metric { @apply text-3xl leading-9 font-semibold; }
 }
 
 @layer utilities {

@@ -78,7 +78,7 @@ export default function AppSignup() {
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center space-y-3">
-          <div className="mx-auto rounded-[10px] overflow-hidden" style={{ width: 56, height: 56 }}>
+          <div className="mx-auto rounded-sm overflow-hidden" style={{ width: 56, height: 56 }}>
             <img src={obreiroLogo.url} alt="Obreiro" className="w-full h-full object-contain" />
           </div>
           <CardTitle className="font-heading text-2xl">Criar conta Obreiro</CardTitle>

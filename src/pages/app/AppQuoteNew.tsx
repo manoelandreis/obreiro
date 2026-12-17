@@ -399,7 +399,7 @@ export default function AppQuoteNew() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="font-heading text-3xl font-bold">{isEdit ? 'Editar Orçamento' : 'Novo Orçamento'}</h1>
+            <h1 className="text-h1">{isEdit ? 'Editar Orçamento' : 'Novo Orçamento'}</h1>
             <p className="text-muted-foreground">Preencha os dados do cliente, serviços e materiais.</p>
           </div>
         </div>

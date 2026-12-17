@@ -48,7 +48,7 @@ export default function AppClients() {
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div>
-          <h1 className="font-heading text-3xl font-bold">Clientes</h1>
+          <h1 className="text-h1">Clientes</h1>
           <p className="text-muted-foreground">Gerir contactos e conformidade RGPD.</p>
         </div>
         <MobilePrimaryAction

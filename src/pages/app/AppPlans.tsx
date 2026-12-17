@@ -85,7 +85,7 @@ export default function AppPlans() {
   return (
     <div className="space-y-8 max-w-6xl mx-auto">
       <div>
-        <h1 className="font-heading text-3xl font-bold">Planos</h1>
+        <h1 className="text-h1">Planos</h1>
         <p className="text-muted-foreground">
           Comece grátis. Faça upgrade quando quiser desbloquear toda a marca da sua empresa.
         </p>

@@ -10,7 +10,7 @@ export default function PrivacyPolicy() {
         <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-6">
           <Link to="/" className="flex items-center gap-2.5">
             <div
-              className="rounded-[10px] overflow-hidden"
+              className="rounded-sm overflow-hidden"
               style={{ width: 32, height: 32 }}
             >
               <img src={obreiroLogo.url} alt="Obreiro" className="w-full h-full object-contain" />

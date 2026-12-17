@@ -37,7 +37,7 @@ const STYLES: Record<Status, { label: string; cls: string; Icon: React.FC<any> }
   rascunho: { label: 'Rascunho', cls: 'bg-muted text-muted-foreground', Icon: DrawIcon },
   enviado: { label: 'Enviado', cls: 'bg-accent/10 text-accent', Icon: MailIcon },
   visto: { label: 'Visto', cls: 'bg-info-soft text-info-soft-foreground', Icon: ScheduleIcon },
-  aceite: { label: 'Orçamento aceito', cls: 'bg-success-soft text-success-soft-foreground', Icon: CheckCircleIcon },
+  aceite: { label: 'Orçamento aceite', cls: 'bg-success-soft text-success-soft-foreground', Icon: CheckCircleIcon },
   rejeitado: { label: 'Cancelado', cls: 'bg-destructive-soft text-destructive-soft-foreground', Icon: CancelIcon },
   expirado: { label: 'Expirado', cls: 'bg-warning-soft text-warning-soft-foreground', Icon: ErrorIcon },
 };

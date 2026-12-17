@@ -52,7 +52,7 @@ const SHOW_QUOTE_BUILDER: boolean = false;
 // ── Logo mark ──
 const LogoMark = ({ size = 32 }: { size?: number }) => (
   <div
-    className="rounded-[10px] overflow-hidden"
+    className="rounded-sm overflow-hidden"
     style={{ width: size, height: size }}
   >
     <img src={obreiroLogo.url} alt="Obreiro" className="w-full h-full object-contain" />

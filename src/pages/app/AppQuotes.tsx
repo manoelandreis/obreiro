@@ -232,7 +232,7 @@ export default function AppQuotes() {
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div>
-          <h1 className="font-heading text-3xl font-bold">Orçamentos</h1>
+          <h1 className="text-h1">Orçamentos</h1>
           <p className="text-muted-foreground">Crie e gerencie os seus orçamentos.</p>
         </div>
         <MobilePrimaryAction

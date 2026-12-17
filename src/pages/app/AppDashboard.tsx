@@ -190,7 +190,7 @@ export default function AppDashboard() {
     <div className="space-y-8 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div>
-          <h1 className="font-heading text-3xl font-bold">Dashboard</h1>
+          <h1 className="text-h1">Dashboard</h1>
           <p className="text-muted-foreground">
             Visão geral dos seus orçamentos e do dinheiro a entrar.
           </p>

@@ -23,7 +23,7 @@ const nav = [
 function Logo({ size = 32 }: { size?: number }) {
   return (
     <div
-      className="rounded-[10px] shadow-accent-glow overflow-hidden flex items-center justify-center bg-card shrink-0"
+      className="rounded-sm shadow-accent-glow overflow-hidden flex items-center justify-center bg-card shrink-0"
       style={{ width: size, height: size }}
     >
       <img src={obreiroLogo.url} alt="Obreiro" className="w-full h-full object-contain" />

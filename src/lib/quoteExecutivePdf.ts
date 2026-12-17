@@ -19,7 +19,7 @@ export function buildExecutiveHtml(q: QuoteRenderData, opts: RenderOptions): str
   const accent = hex(opts.brand?.accent, '#E8730A');
   const logo = opts.brand?.logoUrl;
   const company = q.company.name || 'A Sua Empresa';
-  const ref = `ORC-${new Date(q.createdAt).getFullYear()}`;
+  const ref = q.company.quoteNumber || `ORC-${new Date(q.createdAt).getFullYear()}`;
 
   const labor = q.services.reduce((a, s) => a + (s.pricePerHour || 0) * (s.hours || 0), 0);
   const materials = q.services.reduce(
@@ -32,8 +32,11 @@ export function buildExecutiveHtml(q: QuoteRenderData, opts: RenderOptions): str
   const terms = q.paymentTerms ?? DEFAULT_PAYMENT_TERMS;
   const parts = expandInstallments(terms, q.total, q.paymentAnchor ?? q.createdAt);
   const payInfo = [
-    q.company.mbway ? `MBWAY&nbsp; ${esc(q.company.mbway)}` : '',
-    q.company.iban ? `IBAN&nbsp; ${esc(q.company.iban)}` : '',
+    q.company.mbway && q.company.showMbway !== false ? `MBWAY&nbsp; ${esc(q.company.mbway)}` : '',
+    q.company.iban && q.company.showIban !== false ? `IBAN&nbsp; ${esc(q.company.iban)}` : '',
+    q.company.iban && q.company.showIban !== false && q.company.paymentHolder ? `Titular&nbsp; ${esc(q.company.paymentHolder)}` : '',
+    q.company.paymentOther ? `Outro&nbsp; ${esc(q.company.paymentOther)}` : '',
+    q.company.paymentReference && q.company.quoteNumber ? `Referência&nbsp; ${esc(q.company.quoteNumber)}` : '',
   ].filter(Boolean).join('<span class="dot">·</span>');
 
   const meta = [q.company.nif ? `NIF ${esc(q.company.nif)}` : '', esc(q.company.email || ''), esc(q.company.phone || '')]
@@ -156,7 +159,7 @@ td .m { color: var(--mut); }
     </div>
   </div>
   <div class="sign">
-    <div class="sig-co"><b>${esc(company)}</b><small>${esc(q.company.nif ? `NIF ${q.company.nif}` : '')}</small></div>
+    <div class="sig-co"><b>${esc(company)}</b><small>${esc([q.company.signer, q.company.nif ? `NIF ${q.company.nif}` : ''].filter(Boolean).join(' · '))}</small></div>
     <div class="accept"><div class="label">Aceitação do cliente</div>
       <div class="two"><div class="field">Nome</div><div class="field">Data</div></div>
       <div class="field big">Assinatura</div>

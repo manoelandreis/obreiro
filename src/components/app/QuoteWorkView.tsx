@@ -33,7 +33,7 @@ interface Props {
   paymentTerms?: PaymentTerms | null;
   paymentAnchor?: string | null;
   vatLabel?: string;
-  paymentInfo?: { mbway?: string | null; iban?: string | null };
+  paymentInfo?: { mbway?: string | null; iban?: string | null; holder?: string | null; other?: string | null; reference?: string | null };
   /** Parcelas recebidas e a ação para marcar/desmarcar (só orçamentos aceites). */
   paymentsReceived?: ReceivedPayment[];
   onToggleReceived?: (index: number, amount: number) => void;
@@ -205,6 +205,9 @@ export function QuoteWorkView({
         anchor={paymentAnchor ?? null}
         mbway={paymentInfo?.mbway}
         iban={paymentInfo?.iban}
+        holder={paymentInfo?.holder}
+        other={paymentInfo?.other}
+        reference={paymentInfo?.reference}
         received={paymentsReceived}
         onToggleReceived={onToggleReceived}
       />

@@ -356,6 +356,10 @@ export type Database = {
           payment_holder: string | null
           payment_other: string | null
           default_signer: string | null
+          show_iban: boolean
+          show_mbway: boolean
+          payment_reference_required: boolean
+          quote_number_prefix: string
           user_id: string
         }
         ComputedFields: never
@@ -404,6 +408,10 @@ export type Database = {
           payment_holder?: string | null
           payment_other?: string | null
           default_signer?: string | null
+          show_iban?: boolean
+          show_mbway?: boolean
+          payment_reference_required?: boolean
+          quote_number_prefix?: string
           user_id: string
         }
         Update: {
@@ -451,6 +459,10 @@ export type Database = {
           payment_holder?: string | null
           payment_other?: string | null
           default_signer?: string | null
+          show_iban?: boolean
+          show_mbway?: boolean
+          payment_reference_required?: boolean
+          quote_number_prefix?: string
           user_id?: string
         }
         Relationships: []

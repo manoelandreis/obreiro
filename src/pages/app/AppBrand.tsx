@@ -54,6 +54,7 @@ import {
 import { SectionHeader } from '@/components/app/SectionHeader';
 import { BusinessProfileCard } from '@/components/app/settings/BusinessProfileCard';
 import { ExtraFieldsCard } from '@/components/app/settings/ExtraFieldsCard';
+import { PaymentDisplayCard, NumberingCard } from '@/components/app/settings/PdfOptionsCard';
 import { DefaultLayoutCard } from '@/components/app/settings/DefaultLayoutCard';
 import { LogoEditor, type LogoKind, type LogoBg, type LogoEditorResult } from '@/components/app/LogoEditor';
 
@@ -1248,6 +1249,7 @@ export default function AppBrand({ section = 'empresa' }: { section?: BrandSecti
           { key: 'payment_holder', label: 'Titular da conta' },
           { key: 'payment_other', label: 'Outro método', placeholder: 'Ex: Numerário, cheque' },
         ]} />
+        <PaymentDisplayCard />
         {paymentCard}
       </>
     ) : (
@@ -1255,6 +1257,7 @@ export default function AppBrand({ section = 'empresa' }: { section?: BrandSecti
         <DefaultLayoutCard />
         {termsCard}
         {quoteDefaultsCard}
+        <NumberingCard />
         <ExtraFieldsCard title="Assinatura" fields={[
           { key: 'default_signer', label: 'Quem assina', placeholder: 'Nome e cargo', hint: 'Nome por defeito na assinatura dos orçamentos.' },
         ]} />

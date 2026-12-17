@@ -11,6 +11,10 @@ interface Props {
   className?: string;
   mbway?: string | null;
   iban?: string | null;
+  holder?: string | null;
+  other?: string | null;
+  /** Referência do orçamento a indicar na transferência. */
+  reference?: string | null;
   /** Parcelas já recebidas. Só na app; o orçamento público não passa esta prop. */
   received?: ReceivedPayment[];
   /** Se existir, cada parcela mostra «Recebida» e permite marcar/desmarcar. */
@@ -27,13 +31,16 @@ export function PaymentTermsCard({
   className,
   mbway,
   iban,
+  holder,
+  other,
+  reference,
   received,
   onToggleReceived,
 }: Props) {
   if (!paymentTerms) return null;
   const parts = expandInstallments(paymentTerms, total, anchor ?? new Date());
   const presetLabel = presetById(paymentTerms.preset).label;
-  const hasPaymentInfo = Boolean(mbway || iban);
+  const hasPaymentInfo = Boolean(mbway || iban || other);
 
   return (
     <Card
@@ -108,6 +115,15 @@ export function PaymentTermsCard({
                 <span>IBAN:</span>
                 <span className="font-medium break-all">{iban}</span>
               </div>
+            )}
+            {iban && holder && (
+              <div className="flex flex-wrap gap-x-2.5"><span>Titular:</span><span className="font-medium">{holder}</span></div>
+            )}
+            {other && (
+              <div className="flex flex-wrap gap-x-2.5"><span>Outro:</span><span className="font-medium">{other}</span></div>
+            )}
+            {reference && (
+              <p className="text-muted-foreground">Indique a referência <span className="font-medium text-foreground">{reference}</span> na transferência.</p>
             )}
           </div>
         )}

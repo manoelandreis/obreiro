@@ -25,6 +25,7 @@ import { PhotosSection, type DraftPhoto } from '@/components/app/quote-new/Photo
 import { TemplateSection } from '@/components/app/quote-new/TemplateSection';
 import { hasDetails, parseLayout, type QuoteExtras, type QuoteLayout, type ServiceDetails } from '@/lib/quoteLayout';
 import { parseVatRegime, vatRate, type VatRegime } from '@/lib/vat';
+import { nextQuoteNumber } from '@/lib/quoteNumber';
 import { uploadDraftPhotos } from '@/lib/draftPhotoUpload';
 import { saveGuestDraft, loadGuestDraft, clearGuestDraft } from '@/lib/guestDraft';
 import {
@@ -342,6 +343,23 @@ export default function AppQuoteNew() {
 
   };
 
+  // Campos extra das Definições copiados para o snapshot do orçamento novo. Consulta tolerante: sem as colunas, devolve só o número.
+  const loadSnapshotExtras = async (): Promise<Record<string, unknown>> => {
+    if (!user) return {};
+    const { data, error } = await supabase
+      .from('app_user_settings')
+      .select('company_license, company_postal_code, company_city, payment_holder, payment_other, default_signer, show_iban, show_mbway, payment_reference_required, quote_number_prefix' as any)
+      .eq('user_id', user.id).maybeSingle();
+    const d = !error ? ((data as any) ?? {}) : {};
+    const out: Record<string, unknown> = {
+      license: d.company_license || undefined, postal_code: d.company_postal_code || undefined, city: d.company_city || undefined,
+      payment_holder: d.payment_holder || undefined, payment_other: d.payment_other || undefined, signer: d.default_signer || undefined,
+      show_iban: d.show_iban ?? true, show_mbway: d.show_mbway ?? true, payment_reference: !!d.payment_reference_required,
+    };
+    try { out.quote_number = await nextQuoteNumber(d.quote_number_prefix); } catch { /* sem número */ }
+    return out;
+  };
+
   const handleSave = async () => {
     if (!user) {
       if (!selectedClientId) return toast.error('Crie um cliente para o orçamento.');
@@ -381,6 +399,7 @@ export default function AppQuoteNew() {
       return;
     }
 
+    const snapshotExtras = await loadSnapshotExtras();
     const { data: job, error: jobErr } = await supabase
       .from('app_jobs')
       .insert({
@@ -405,7 +424,7 @@ export default function AppQuoteNew() {
         client_id: selectedClientId,
         job_id: job.id,
         title: title.trim() || 'Orçamento',
-        company_snapshot: { ...company, layout, extras: null, vat_regime: vatRegime } as any,
+        company_snapshot: { ...company, ...snapshotExtras, layout, extras: null, vat_regime: vatRegime } as any,
         client_snapshot: selectedClient as any,
         services: services as any,
         notes: notes.trim() || null,

@@ -8,9 +8,37 @@ import { DEFAULT_PAYMENT_TERMS, expandInstallments, presetById, type PaymentTerm
 interface MaterialItem { name: string; quantity: number; unit: string; unitPrice: number }
 interface ServiceItem { name: string; description?: string; pricePerHour: number; hours: number; materials: MaterialItem[] }
 
+/** Campos extra da empresa guardados no company_snapshot (orçamentos criados depois da migração). */
+export function snapshotExtras(cs: any) {
+  return {
+    license: cs?.license, postalCode: cs?.postal_code, city: cs?.city,
+    paymentHolder: cs?.payment_holder, paymentOther: cs?.payment_other, signer: cs?.signer,
+    showIban: cs?.show_iban, showMbway: cs?.show_mbway, paymentReference: cs?.payment_reference,
+    quoteNumber: cs?.quote_number,
+  };
+}
+
+/** Dados de pagamento a mostrar ao cliente, respeitando «Mostrar IBAN/MB WAY» do snapshot. */
+export function paymentDisplay(cs: any) {
+  const mb = cs?.mbway ?? cs?.payment_mbway;
+  const ib = cs?.iban ?? cs?.payment_iban;
+  const iban = cs?.show_iban === false ? null : ib;
+  return {
+    mbway: cs?.show_mbway === false ? null : mb,
+    iban,
+    holder: iban ? cs?.payment_holder ?? null : null,
+    other: cs?.payment_other ?? null,
+    reference: cs?.payment_reference && cs?.quote_number ? cs.quote_number : null,
+  };
+}
+
 export interface QuoteRenderData {
   title: string;
-  company: { name?: string; nif?: string; email?: string; phone?: string; address?: string; iban?: string; mbway?: string };
+  company: {
+    name?: string; nif?: string; email?: string; phone?: string; address?: string; iban?: string; mbway?: string;
+    license?: string; postalCode?: string; city?: string; paymentHolder?: string; paymentOther?: string; signer?: string;
+    showIban?: boolean; showMbway?: boolean; paymentReference?: boolean; quoteNumber?: string;
+  };
   client: { name?: string; email?: string; phone?: string; address?: string };
   services: ServiceItem[];
   notes?: string | null;
@@ -122,10 +150,15 @@ export function buildQuoteHtml(q: QuoteRenderData, opts: RenderOptions): string 
     const paymentTerms = q.paymentTerms ?? DEFAULT_PAYMENT_TERMS;
     const parts = expandInstallments(paymentTerms, q.total, q.paymentAnchor ?? q.createdAt);
     const presetLabel = presetById(paymentTerms.preset).label;
-    const paymentInfoHtml = q.company.mbway || q.company.iban
+    const mb = q.company.showMbway === false ? '' : q.company.mbway;
+    const ib = q.company.showIban === false ? '' : q.company.iban;
+    const paymentInfoHtml = mb || ib || q.company.paymentOther
       ? `<div class="payment-info">
-        ${q.company.mbway ? `<p>MBWAY: <strong>${esc(q.company.mbway)}</strong></p>` : ''}
-        ${q.company.iban ? `<p>IBAN: <strong>${esc(q.company.iban)}</strong></p>` : ''}
+        ${mb ? `<p>MBWAY: <strong>${esc(mb)}</strong></p>` : ''}
+        ${ib ? `<p>IBAN: <strong>${esc(ib)}</strong></p>` : ''}
+        ${ib && q.company.paymentHolder ? `<p>Titular: <strong>${esc(q.company.paymentHolder)}</strong></p>` : ''}
+        ${q.company.paymentOther ? `<p>Outro: <strong>${esc(q.company.paymentOther)}</strong></p>` : ''}
+        ${q.company.paymentReference && q.company.quoteNumber ? `<p>Indique a referência <strong>${esc(q.company.quoteNumber)}</strong> na transferência.</p>` : ''}
       </div>`
       : '';
     return `<div class="payment-block">
@@ -249,13 +282,15 @@ ${q.layout === 'detailed' ? DETAILED_PDF_CSS : ''}
       </div>
       <div class="company-meta">
         ${q.company.nif ? `<p>NIF: ${esc(q.company.nif)}</p>` : ''}
+        ${q.company.license ? `<p>Alvará: ${esc(q.company.license)}</p>` : ''}
         ${q.company.email ? `<p>${esc(q.company.email)}</p>` : ''}
         ${q.company.phone ? `<p>${esc(q.company.phone)}</p>` : ''}
         ${q.company.address ? `<p>${esc(q.company.address)}</p>` : ''}
+        ${q.company.postalCode || q.company.city ? `<p>${esc([q.company.postalCode, q.company.city].filter(Boolean).join(' '))}</p>` : ''}
       </div>
     </div>
     <div class="header-right">
-      <div class="label">ORÇAMENTO</div>
+      <div class="label">ORÇAMENTO${q.company.quoteNumber ? ` ${esc(q.company.quoteNumber)}` : ''}</div>
       <div class="date">${new Date(q.createdAt).toLocaleDateString('pt-PT')}</div>
       ${validityLine}
     </div>

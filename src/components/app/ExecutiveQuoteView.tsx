@@ -1,3 +1,4 @@
+import { paymentDisplay } from '@/lib/quotePdf';
 // Web ("as the client sees it") version of the "Executivo" template.
 // Mirrors src/lib/quoteExecutivePdf.ts using existing design tokens.
 import { Check } from 'lucide-react';
@@ -24,9 +25,8 @@ export function ExecutiveQuoteView({ quote, logoUrl }: Props) {
   const extras = cs.extras || {};
   const services: any[] = quote.services || [];
   const company = cs.name || cs.company_name || 'A Sua Empresa';
-  const ref = `ORC-${new Date(quote.created_at).getFullYear()}`;
-  const mbway = cs.mbway ?? cs.payment_mbway;
-  const iban = cs.iban ?? cs.payment_iban;
+  const ref = cs.quote_number || `ORC-${new Date(quote.created_at).getFullYear()}`;
+  const { mbway, iban, holder, other, reference } = paymentDisplay(cs);
 
   const labor = services.reduce((a, s) => a + (s.pricePerHour || 0) * (s.hours || 0), 0);
   const materials = services.reduce(
@@ -124,10 +124,13 @@ export function ExecutiveQuoteView({ quote, logoUrl }: Props) {
                 </div>
               ))}
             </div>
-            {(mbway || iban) && (
+            {(mbway || iban || other) && (
               <div className="mt-3 text-xs text-muted-foreground flex flex-wrap gap-x-5 gap-y-1">
                 {mbway && <span>MBWAY <b className="font-semibold text-foreground">{mbway}</b></span>}
                 {iban && <span>IBAN <b className="font-semibold text-foreground">{iban}</b></span>}
+                {iban && holder && <span>Titular <b className="font-semibold text-foreground">{holder}</b></span>}
+                {other && <span>Outro <b className="font-semibold text-foreground">{other}</b></span>}
+                {reference && <span>Referência <b className="font-semibold text-foreground">{reference}</b></span>}
               </div>
             )}
           </div>

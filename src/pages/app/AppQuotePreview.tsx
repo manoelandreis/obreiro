@@ -20,8 +20,7 @@ import {
   buildQuoteHtml,
   loadBrand,
   openPrintWindow,
-  type QuoteRenderData,
-} from '@/lib/quotePdf';
+  type QuoteRenderData, snapshotExtras } from '@/lib/quotePdf';
 
 export default function AppQuotePreview() {
   const { id } = useParams();
@@ -100,6 +99,7 @@ export default function AppQuotePreview() {
           address: cs.address ?? cs.company_address ?? s.company_address,
           iban: cs.iban ?? cs.payment_iban ?? s.payment_iban,
           mbway: cs.mbway ?? cs.payment_mbway ?? s.payment_mbway,
+        ...snapshotExtras(cs),
         },
         client: { name: cl.name, email: cl.email, phone: cl.phone, address: cl.address },
         services: (q.services as any) || [],

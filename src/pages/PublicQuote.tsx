@@ -14,7 +14,7 @@ import { DEFAULT_PAYMENT_TERMS, type PaymentTerms } from '@/lib/paymentTerms';
 import { QuoteStickyNav } from '@/components/app/QuoteStickyNav';
 import { DetailedSections } from '@/components/app/DetailedQuoteSections';
 import { ExecutiveQuoteView } from '@/components/app/ExecutiveQuoteView';
-import { buildQuoteHtml, openPrintWindow, type QuoteRenderData } from '@/lib/quotePdf';
+import { buildQuoteHtml, openPrintWindow, type QuoteRenderData, snapshotExtras, paymentDisplay } from '@/lib/quotePdf';
 import { vatLabel } from '@/lib/vat';
 
 
@@ -115,6 +115,7 @@ export default function PublicQuote() {
         address: cs.address ?? cs.company_address,
         iban: cs.iban ?? cs.payment_iban,
         mbway: cs.mbway ?? cs.payment_mbway,
+        ...snapshotExtras(cs),
       },
       client: { name: cl.name, email: cl.email, phone: cl.phone, address: cl.address },
       services: quote.services || [],
@@ -332,8 +333,7 @@ export default function PublicQuote() {
               paymentTerms={quote.payment_terms ?? DEFAULT_PAYMENT_TERMS}
               total={Number(quote.total)}
               anchor={quote.responded_at ?? quote.sent_at ?? quote.created_at}
-              mbway={cs.mbway}
-              iban={cs.iban}
+              {...paymentDisplay(cs)}
             />
             </>)}
 

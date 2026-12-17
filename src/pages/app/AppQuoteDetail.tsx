@@ -34,7 +34,7 @@ import {
 import { PageHeader } from '@/components/app/PageHeader';
 import { parseReceived, toggleReceived } from '@/lib/paymentsReceived';
 import { toast } from 'sonner';
-import { buildQuoteHtml, loadBrand, openPrintWindow, type QuoteRenderData } from '@/lib/quotePdf';
+import { buildQuoteHtml, loadBrand, openPrintWindow, type QuoteRenderData, snapshotExtras, paymentDisplay } from '@/lib/quotePdf';
 import { duplicateQuote } from '@/lib/duplicateQuote';
 import { buildQuoteShareUrl } from '@/lib/quoteSharing';
 
@@ -197,6 +197,7 @@ export default function AppQuoteDetail() {
         address: cs.address ?? cs.company_address ?? s.company_address,
         iban: cs.iban ?? cs.payment_iban ?? s.payment_iban,
         mbway: cs.mbway ?? cs.payment_mbway ?? s.payment_mbway,
+        ...snapshotExtras(cs),
       },
 
       client: { name: cl.name, email: cl.email, phone: cl.phone, address: cl.address },
@@ -498,10 +499,7 @@ export default function AppQuoteDetail() {
         notes={quote.notes}
         paymentTerms={quote.payment_terms ?? defaultPaymentTerms}
         paymentAnchor={quote.responded_at ?? quote.sent_at ?? quote.created_at}
-        paymentInfo={{
-          mbway: (quote.company_snapshot as any)?.mbway ?? (quote.company_snapshot as any)?.payment_mbway,
-          iban: (quote.company_snapshot as any)?.iban ?? (quote.company_snapshot as any)?.payment_iban,
-        }}
+        paymentInfo={paymentDisplay(quote.company_snapshot)}
         paymentsReceived={parseReceived(quote.payments_received)}
         onToggleReceived={quote.status === 'aceite' ? handleToggleReceived : undefined}
         onClientUpdated={load}

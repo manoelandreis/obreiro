@@ -30,13 +30,13 @@ import { Navigate } from "react-router-dom";
 import AppJobs from "./pages/app/AppJobs";
 import AppClients from "./pages/app/AppClients";
 import AppClientDetail from "./pages/app/AppClientDetail";
-import AppSettings from "./pages/app/AppSettings";
+import AppSettingsHub from "./pages/app/AppSettingsHub";
+import AppOnboarding from "./pages/app/AppOnboarding";
 import AppQuotes from "./pages/app/AppQuotes";
 import AppQuoteNew from "./pages/app/AppQuoteNew";
 import AppQuoteDetail from "./pages/app/AppQuoteDetail";
 import AppQuotePreview from "./pages/app/AppQuotePreview";
 import AppPlans from "./pages/app/AppPlans";
-import AppBrand from "./pages/app/AppBrand";
 import AppHelp from "./pages/app/AppHelp";
 import PublicQuote from "./pages/PublicQuote";
 import CookieConsent from "./components/CookieConsent";
@@ -80,6 +80,7 @@ const App = () => {
               <Route path="/app/signup" element={<AppSignup />} />
               <Route path="/app/forgot-password" element={<AppForgotPassword />} />
               <Route path="/app/reset-password" element={<AppResetPassword />} />
+              <Route path="/app/onboarding" element={<AppOnboarding />} />
               <Route path="/app" element={<AppLayout />}>
                 <Route index element={<Navigate to="/app/quotes" replace />} />
                 <Route path="jobs" element={<AppJobs />} />
@@ -90,8 +91,9 @@ const App = () => {
                 <Route path="quotes/:id/preview" element={<AppQuotePreview />} />
                 <Route path="clients" element={<AppClients />} />
                 <Route path="clients/:id" element={<AppClientDetail />} />
-                <Route path="settings" element={<AppSettings />} />
-                <Route path="brand" element={<AppBrand />} />
+                <Route path="settings" element={<AppSettingsHub />} />
+                <Route path="settings/:section" element={<AppSettingsHub />} />
+                <Route path="brand" element={<Navigate to="/app/settings/empresa" replace />} />
                 <Route path="planos" element={<AppPlans />} />
                 <Route path="ajuda" element={<AppHelp />} />
               </Route>

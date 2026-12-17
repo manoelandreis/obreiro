@@ -27,6 +27,13 @@ export const QUOTE_LAYOUTS: { value: QuoteLayout; label: string; description: st
   { value: 'executive', label: 'Executivo (PDF)', description: 'Resumo de uma página com âmbito, resumo financeiro e assinaturas; detalhe na página 2.' },
 ];
 
+// Orçamentos de demonstração públicos, um por modelo (como o cliente os vê).
+export const LAYOUT_EXAMPLE_LINKS: Record<QuoteLayout, string> = {
+  classic: '/q/0722d1c9-fe21-4d68-9e6f-c9289e0b7eae',
+  detailed: '/q/6789c20f-307b-4fb5-86c9-a59ff55cd4e0',
+  executive: '/q/0a1b2c3d-4e5f-4a6b-8c9d-0e1f2a3b4c5d',
+};
+
 export const lines = (s?: string | null) =>
   (s || '').split('\n').map((l) => l.trim()).filter(Boolean);
 

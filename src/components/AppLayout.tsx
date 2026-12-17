@@ -1,4 +1,5 @@
-import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { hasGuestDraft } from '@/lib/guestDraft';
 import { useEffect, useState } from 'react';
 import { useAppAuth } from '@/hooks/useAppAuth';
 import { useSubscription, TIER_LABEL } from '@/hooks/useSubscription';
@@ -17,8 +18,7 @@ import obreiroLogo from "@/assets/obreiro-logo.png.asset.json";
 const nav = [
   { to: '/app/quotes', label: 'Orçamentos', icon: FileText },
   { to: '/app/clients', label: 'Clientes', icon: Users },
-  { to: '/app/brand', label: 'Definições', icon: Building2 },
-  { to: '/app/settings', label: 'Conta', icon: CircleUser },
+  { to: '/app/settings', label: 'Definições', icon: Building2 },
   { to: '/app/planos', label: 'Planos', icon: Sparkles },
   { to: '/app/ajuda', label: 'Ajuda', icon: HelpCircle },
 ];
@@ -27,6 +27,7 @@ export default function AppLayout() {
   const { user, loading, signOut } = useAppAuth();
   const { tier, limits, loading: subLoading } = useSubscription();
   const navigate = useNavigate();
+  const location = useLocation();
   const [pinEnabled, setPinEnabled] = useState(false);
   const [locked, setLocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
@@ -48,6 +49,18 @@ export default function AppLayout() {
         }
       });
   }, [user]);
+
+  // Onboarding: contas novas (ou ainda sem onboarding concluído) começam em /app/onboarding.
+  // Tolerante: se a coluna ainda não existir (migração por aplicar), não há redireccionamento.
+  useEffect(() => {
+    if (!user || hasGuestDraft() || location.pathname.startsWith('/app/onboarding')) return;
+    void supabase.from('app_user_settings').select('onboarding_completed_at' as any).eq('user_id', user.id).maybeSingle()
+      .then(({ data, error }) => {
+        if (error) return;
+        if (!data || !(data as any).onboarding_completed_at) navigate('/app/onboarding', { replace: true });
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   // Monthly usage for the sidebar plan card — same source as the quota check in AppQuoteNew.
   useEffect(() => {
@@ -219,7 +232,7 @@ export default function AppLayout() {
             <span className="font-heading text-base font-semibold tracking-tight truncate">Obreiro</span>
           </NavLink>
           <NavLink
-            to="/app/settings"
+            to="/app/settings/conta"
             aria-label="Conta"
             className="h-9 w-9 mr-1 rounded-full bg-accent-soft text-accent-soft-foreground flex items-center justify-center text-xs font-semibold shrink-0"
           >

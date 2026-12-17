@@ -487,7 +487,7 @@ export default function AppQuoteNew() {
               Configure os dados da sua empresa em <strong>Definições</strong> para aparecerem automaticamente nos orçamentos.
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => navigate('/app/settings')}>Ir para Definições</Button>
+          <Button variant="outline" size="sm" onClick={() => navigate('/app/settings/empresa')}>Ir para Definições</Button>
         </div>
       )}
 

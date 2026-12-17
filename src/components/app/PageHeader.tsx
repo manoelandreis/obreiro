@@ -11,6 +11,8 @@ interface PageHeaderProps {
   titleExtra?: ReactNode;
   /** Rota de voltar. Mostra a seta antes do título. */
   backTo?: string;
+  /** Esconde a seta de voltar no web (ex.: sub-páginas que já têm navegação lateral). */
+  backMobileOnly?: boolean;
   /** Ações da página. Só aparecem no web; no mobile vão para o MobileActionBar. */
   actions?: ReactNode;
   /** Elemento à direita do título (ex.: filtro «Este mês»). Aparece no web e no mobile. */
@@ -29,6 +31,7 @@ export function PageHeader({
   description,
   titleExtra,
   backTo,
+  backMobileOnly,
   actions,
   trailing,
   className,
@@ -46,7 +49,7 @@ export function PageHeader({
       {/* Web */}
       <div className="hidden md:flex items-start justify-between gap-4">
         <div className="flex items-start gap-3 min-w-0">
-          {backButton}
+          {!backMobileOnly && backButton}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="text-h1 min-w-0">{title}</h1>

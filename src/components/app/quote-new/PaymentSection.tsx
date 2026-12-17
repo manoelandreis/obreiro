@@ -214,7 +214,7 @@ export function PaymentSection({
                     <p>Sem ele, o cliente não sabe para onde transferir.</p>
                   </div>
                   <Button asChild variant="outline" size="sm">
-                    <Link to="/app/settings">Adicionar IBAN</Link>
+                    <Link to="/app/settings/pagamentos">Adicionar IBAN</Link>
                   </Button>
                 </div>
               )}

@@ -52,6 +52,8 @@ import {
   DEFAULT_TERMS_CONTENT,
 } from '@/lib/termsTemplates';
 import { SectionHeader } from '@/components/app/SectionHeader';
+import { BusinessProfileCard } from '@/components/app/settings/BusinessProfileCard';
+import { DefaultLayoutCard } from '@/components/app/settings/DefaultLayoutCard';
 import { LogoEditor, type LogoKind, type LogoBg, type LogoEditorResult } from '@/components/app/LogoEditor';
 
 import {
@@ -70,7 +72,9 @@ const fmt = (n: number) => new Intl.NumberFormat('pt-PT', { style: 'currency', c
 
 
 
-export default function AppBrand() {
+export type BrandSection = 'empresa' | 'pagamentos' | 'orcamentos';
+
+export default function AppBrand({ section = 'empresa' }: { section?: BrandSection }) {
   const { user } = useAppAuth();
   const { isPro } = useSubscription();
 
@@ -445,66 +449,6 @@ export default function AppBrand() {
           </div>
         </Subsection>
 
-        <Subsection title="Métodos de pagamento" description="Aparecem nos orçamentos para o cliente poder pagar diretamente.">
-          <div className="grid md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="payment-mbway">MBWay</Label>
-              <Input
-                id="payment-mbway"
-                type="tel"
-                inputMode="tel"
-                value={paymentMbway}
-                aria-invalid={!!companyErrors.mbway}
-                className={companyErrors.mbway ? 'border-destructive focus-visible:ring-destructive' : ''}
-                onChange={(e) => {
-                  setPaymentMbway(e.target.value);
-                  if (companyErrors.mbway) setCompanyErrors({ ...companyErrors, mbway: undefined });
-                }}
-                onBlur={() => {
-                  const err = validateMbway(paymentMbway.trim());
-                  setCompanyErrors((p) => ({ ...p, mbway: err ?? undefined }));
-                }}
-                placeholder="+351 912 345 678"
-              />
-              {companyErrors.mbway
-                ? <p className="text-xs text-destructive mt-1">{companyErrors.mbway}</p>
-                : <p className="text-xs text-muted-foreground mt-1">Número de telemóvel português associado ao MBWay.</p>}
-            </div>
-            <div>
-              <Label htmlFor="payment-iban">IBAN</Label>
-              <Input
-                id="payment-iban"
-                value={paymentIban}
-                aria-invalid={!!companyErrors.iban}
-                className={companyErrors.iban ? 'border-destructive focus-visible:ring-destructive' : ''}
-                onChange={(e) => {
-                  setPaymentIban(e.target.value.toUpperCase());
-                  if (companyErrors.iban) setCompanyErrors({ ...companyErrors, iban: undefined });
-                }}
-                onBlur={() => {
-                  const err = validateIbanPT(paymentIban.trim());
-                  setCompanyErrors((p) => ({ ...p, iban: err ?? undefined }));
-                }}
-                placeholder="PT50 0000 0000 0000 0000 0000 0"
-              />
-              {companyErrors.iban
-                ? <p className="text-xs text-destructive mt-1">{companyErrors.iban}</p>
-                : <p className="text-xs text-muted-foreground mt-1">IBAN para transferência bancária.</p>}
-
-            </div>
-          </div>
-        </Subsection>
-
-        <Subsection title="Sobre a empresa" description="Breve descrição que aparece nos orçamentos.">
-          <Textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value.slice(0, 2000))}
-            rows={4}
-            placeholder="Ex: A Silva Construções é uma empresa familiar com 20 anos de experiência..."
-          />
-          <p className="text-xs text-muted-foreground text-right">{description.length}/2000</p>
-        </Subsection>
-
         <div className="pt-2">
           <Button onClick={saveCompany} disabled={saving} size="sm">
             {saving ? 'A guardar...' : 'Guardar dados'}
@@ -786,25 +730,6 @@ export default function AppBrand() {
           </div>
         )}
 
-        {/* Validity moved inside payment card */}
-        <div className="border-t border-border pt-4 space-y-2">
-          <Label>Validade do orçamento (dias)</Label>
-          <div className="flex items-center gap-2">
-            <Input
-              type="number"
-              min={1}
-              max={365}
-              value={validityDays}
-              onChange={(e) =>
-                setValidityDays(Math.min(365, Math.max(1, Number(e.target.value) || 30)))
-              }
-              className="max-w-[140px]"
-            />
-            <Button onClick={saveValidity} disabled={saving} size="sm" variant="outline">
-              Guardar
-            </Button>
-          </div>
-        </div>
       </CardContent>
 
       <AlertDialog open={!!deleteTplId} onOpenChange={(o) => !o && setDeleteTplId(null)}>
@@ -1138,11 +1063,198 @@ export default function AppBrand() {
     </Card>
   );
 
+  // ============ Payment methods (IBAN / MB WAY) ============
+  const paymentMethodsCard = (
+    <Card>
+      <CardContent className="pt-6 space-y-6">
+        <SectionHeader
+          icon={Wallet}
+          title="Como recebe os pagamentos"
+          description="Aparecem nos orçamentos para o cliente poder pagar diretamente."
+        />
+        <div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="payment-mbway">MBWay</Label>
+              <Input
+                id="payment-mbway"
+                type="tel"
+                inputMode="tel"
+                value={paymentMbway}
+                aria-invalid={!!companyErrors.mbway}
+                className={companyErrors.mbway ? 'border-destructive focus-visible:ring-destructive' : ''}
+                onChange={(e) => {
+                  setPaymentMbway(e.target.value);
+                  if (companyErrors.mbway) setCompanyErrors({ ...companyErrors, mbway: undefined });
+                }}
+                onBlur={() => {
+                  const err = validateMbway(paymentMbway.trim());
+                  setCompanyErrors((p) => ({ ...p, mbway: err ?? undefined }));
+                }}
+                placeholder="+351 912 345 678"
+              />
+              {companyErrors.mbway
+                ? <p className="text-xs text-destructive mt-1">{companyErrors.mbway}</p>
+                : <p className="text-xs text-muted-foreground mt-1">Número de telemóvel português associado ao MBWay.</p>}
+            </div>
+            <div>
+              <Label htmlFor="payment-iban">IBAN</Label>
+              <Input
+                id="payment-iban"
+                value={paymentIban}
+                aria-invalid={!!companyErrors.iban}
+                className={companyErrors.iban ? 'border-destructive focus-visible:ring-destructive' : ''}
+                onChange={(e) => {
+                  setPaymentIban(e.target.value.toUpperCase());
+                  if (companyErrors.iban) setCompanyErrors({ ...companyErrors, iban: undefined });
+                }}
+                onBlur={() => {
+                  const err = validateIbanPT(paymentIban.trim());
+                  setCompanyErrors((p) => ({ ...p, iban: err ?? undefined }));
+                }}
+                placeholder="PT50 0000 0000 0000 0000 0000 0"
+              />
+              {companyErrors.iban
+                ? <p className="text-xs text-destructive mt-1">{companyErrors.iban}</p>
+                : <p className="text-xs text-muted-foreground mt-1">IBAN para transferência bancária.</p>}
+
+            </div>
+          </div>
+        </div>
+
+
+        <div className="pt-2">
+          <Button onClick={saveCompany} disabled={saving} size="sm">
+            {saving ? 'A guardar...' : 'Guardar pagamentos'}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  // ============ Orçamentos e PDF: validade + sobre a empresa ============
+  const quoteDefaultsCard = (
+    <Card>
+      <CardContent className="pt-6 space-y-6">
+        <SectionHeader
+          icon={FileText}
+          title="Validade e apresentação"
+          description="Valores por defeito dos novos orçamentos."
+        />
+        <div className="space-y-2">
+          <Label>Validade do orçamento (dias)</Label>
+          <div className="flex items-center gap-2">
+            <Input
+              type="number"
+              min={1}
+              max={365}
+              value={validityDays}
+              onChange={(e) =>
+                setValidityDays(Math.min(365, Math.max(1, Number(e.target.value) || 30)))
+              }
+              className="max-w-[140px]"
+            />
+            <Button onClick={saveValidity} disabled={saving} size="sm" variant="outline">
+              Guardar
+            </Button>
+          </div>
+        </div>
+
+        <Subsection title="Sobre a empresa" description="Breve descrição que aparece nos orçamentos.">
+          <Textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value.slice(0, 2000))}
+            rows={4}
+            placeholder="Ex: A Silva Construções é uma empresa familiar com 20 anos de experiência..."
+          />
+          <p className="text-xs text-muted-foreground text-right">{description.length}/2000</p>
+        </Subsection>
+
+
+        <div className="pt-2">
+          <Button onClick={saveCompany} disabled={saving} size="sm">
+            {saving ? 'A guardar...' : 'Guardar'}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  // ============ «Assim aparece no PDF» ============
+  const pdfPreview = (
+    <aside className="hidden xl:block">
+      <div className="sticky top-6 space-y-3">
+        <div className="text-overline text-muted-foreground">Assim aparece no PDF</div>
+        <div className="space-y-4 rounded-lg border border-border bg-card p-4 text-sm">
+          <div className="flex items-center gap-3">
+            {logoPreview ? (
+              <img src={logoPreview} alt="Logótipo" className="h-10 max-w-[120px] object-contain" />
+            ) : (
+              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                <Building2 className="h-5 w-5" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="truncate font-semibold">{companyName || 'Nome da empresa'}</div>
+              {companyNif && <div className="text-xs text-muted-foreground">NIF {companyNif}</div>}
+            </div>
+          </div>
+          <div className="space-y-0.5 text-xs text-muted-foreground">
+            {companyPhone && <div>{companyPhone}</div>}
+            {companyEmail && <div className="truncate">{companyEmail}</div>}
+            {companyAddress && <div>{companyAddress}</div>}
+          </div>
+          {(paymentIban || paymentMbway) && (
+            <div className="space-y-0.5 border-t border-border pt-3 text-xs">
+              <div className="font-semibold text-foreground">Pagamento</div>
+              {paymentIban && <div className="break-all text-muted-foreground">IBAN {paymentIban}</div>}
+              {paymentMbway && <div className="text-muted-foreground">MB WAY {paymentMbway}</div>}
+            </div>
+          )}
+        </div>
+      </div>
+    </aside>
+  );
+
+  const SECTION_META: Record<BrandSection, { title: string; description: string }> = {
+    empresa: { title: 'Empresa', description: 'Dados e identidade que aparecem nos orçamentos enviados aos clientes.' },
+    pagamentos: { title: 'Pagamentos', description: 'Como recebe e quando cobra, por defeito.' },
+    orcamentos: { title: 'Orçamentos e PDF', description: 'Validade, termos, modelo e apresentação dos orçamentos.' },
+  };
+  const brandBlock = isPro ? (
+    brandCard
+  ) : (
+    <FeatureGate feature="pdfBranding" mode="overlay" title="Marca personalizada" description="Disponível no plano Pro.">
+      {brandCard}
+    </FeatureGate>
+  );
+  const sectionBody =
+    section === 'empresa' ? (
+      <>
+        {companyCard}
+        <BusinessProfileCard />
+        {brandBlock}
+      </>
+    ) : section === 'pagamentos' ? (
+      <>
+        {paymentMethodsCard}
+        {paymentCard}
+      </>
+    ) : (
+      <>
+        <DefaultLayoutCard />
+        {termsCard}
+        {quoteDefaultsCard}
+      </>
+    );
+
   return (
-    <div className="space-y-6 max-w-3xl mx-auto pb-28 md:pb-0">
+    <div className="space-y-6 pb-28 md:pb-0">
       <PageHeader
-        title="Definições"
-        description="Dados da empresa e identidade que aparecem nos orçamentos enviados aos clientes."
+        title={SECTION_META[section].title}
+        description={SECTION_META[section].description}
+        backTo="/app/settings"
+        backMobileOnly
         actions={
           <Button onClick={saveCompany} disabled={saving}>
             {saving ? 'A guardar...' : 'Guardar alterações'}
@@ -1150,22 +1262,10 @@ export default function AppBrand() {
         }
       />
 
-      {companyCard}
-      {paymentCard}
-      {termsCard}
-
-      {isPro ? (
-        brandCard
-      ) : (
-        <FeatureGate
-          feature="pdfBranding"
-          mode="overlay"
-          title="Marca personalizada"
-          description="Disponível no plano Pro."
-        >
-          {brandCard}
-        </FeatureGate>
-      )}
+      <div className={section === 'orcamentos' ? '' : 'xl:grid xl:grid-cols-[minmax(0,1fr)_280px] xl:items-start xl:gap-6'}>
+        <div className="min-w-0 space-y-6">{sectionBody}</div>
+        {section !== 'orcamentos' && pdfPreview}
+      </div>
 
       <MobileActionBar
         primary={{ label: 'Guardar alterações', onClick: () => void saveCompany(), loading: saving }}

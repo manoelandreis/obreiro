@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAppAuth } from '@/hooks/useAppAuth';
 import { Card, CardContent } from '@/components/ui/card';
@@ -151,16 +151,29 @@ export default function AppSettings() {
   const initials = (fullName || email || 'U').slice(0, 2).toUpperCase();
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto pb-28 md:pb-0">
+    <div className="space-y-6 pb-28 md:pb-0">
       <PageHeader
-        title="Conta"
-        description="Gira o seu perfil e segurança."
+        title="Conta e plano"
+        description="Gira o seu perfil, segurança e plano."
+        backTo="/app/settings"
+        backMobileOnly
         actions={
           <Button onClick={saveProfile} disabled={savingProfile}>
             {savingProfile ? 'A guardar...' : 'Guardar alterações'}
           </Button>
         }
       />
+
+      {/* Plano */}
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
+          <div>
+            <h2 className="text-card-title">Plano</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Veja o que inclui o seu plano e faça upgrade quando precisar.</p>
+          </div>
+          <Button asChild variant="outline" size="sm"><Link to="/app/planos">Ver planos</Link></Button>
+        </CardContent>
+      </Card>
 
       {/* Dados da Conta */}
       <Card>

@@ -2,14 +2,7 @@ import { LayoutTemplate, Check, ExternalLink, Loader2, Sparkles } from 'lucide-r
 import { Button } from '@/components/ui/button';
 import { CollapsibleSection } from '@/components/app/CollapsibleSection';
 import { cn } from '@/lib/utils';
-import { QUOTE_LAYOUTS, type QuoteLayout } from '@/lib/quoteLayout';
-
-// Public demo quotes showing each template as the client sees it.
-const EXAMPLE_LINKS: Record<QuoteLayout, string> = {
-  classic: '/q/0722d1c9-fe21-4d68-9e6f-c9289e0b7eae',
-  detailed: '/q/6789c20f-307b-4fb5-86c9-a59ff55cd4e0',
-  executive: '/q/0a1b2c3d-4e5f-4a6b-8c9d-0e1f2a3b4c5d',
-};
+import { LAYOUT_EXAMPLE_LINKS as EXAMPLE_LINKS, QUOTE_LAYOUTS, type QuoteLayout } from '@/lib/quoteLayout';
 
 interface Props {
   layout: QuoteLayout;

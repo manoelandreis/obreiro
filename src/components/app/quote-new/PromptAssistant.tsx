@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Sparkles, Loader2 } from 'lucide-react';
+import { Sparkles, Loader2, PanelRightClose } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { QuoteLayout } from '@/lib/quoteLayout';
@@ -19,9 +18,9 @@ const EXAMPLES = [
   { label: 'Instalação elétrica', text: 'Substituir quadro elétrico antigo por quadro novo de 24 módulos com diferencial 30mA e 8 disjuntores, mais 6 tomadas novas na cozinha. Cerca de 10 horas a 28 €/hora.' },
 ];
 
-interface Props { layout: QuoteLayout; signedIn: boolean; onApply: (r: PromptQuoteResult) => void; }
+interface Props { layout: QuoteLayout; signedIn: boolean; onApply: (r: PromptQuoteResult) => void; onCollapse?: () => void; }
 
-export function PromptAssistant({ layout, signedIn, onApply }: Props) {
+export function PromptAssistant({ layout, signedIn, onApply, onCollapse }: Props) {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -41,10 +40,20 @@ export function PromptAssistant({ layout, signedIn, onApply }: Props) {
   };
 
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-accent" /> Preencher com texto</div>
-        <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} disabled={loading}
+    <div className="rounded-lg border border-border bg-card">
+      <div className="flex items-start justify-between gap-3 border-b border-border p-4">
+        <div className="min-w-0">
+          <div className="text-card-title flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /> Assistente</div>
+          <p className="mt-1 text-sm text-muted-foreground">Escreva ou dite; eu preencho o formulário.</p>
+        </div>
+        {onCollapse && (
+          <Button type="button" variant="ghost" size="icon" className="hidden shrink-0 md:inline-flex" aria-label="Fechar assistente" onClick={onCollapse}>
+            <PanelRightClose className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+      <div className="space-y-3 p-4">
+        <Textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} disabled={loading}
           aria-label="Descrição do trabalho"
           placeholder="Ex: Remodelação de WC de 4 m². Demolir azulejos, nova canalização, sanita suspensa e base de duche 120x80. Cerca de 4 dias a 25 €/hora…" />
         {!text && (
@@ -57,10 +66,10 @@ export function PromptAssistant({ layout, signedIn, onApply }: Props) {
             </div>
           </>
         )}
-        <Button type="button" onClick={run} disabled={loading} className="w-full sm:w-auto">
+        <Button type="button" onClick={run} disabled={loading} className="w-full">
           {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> A gerar…</> : <><Sparkles className="h-4 w-4" /> Gerar serviços e materiais</>}
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

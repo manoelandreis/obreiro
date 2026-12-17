@@ -1,4 +1,5 @@
-import { parseLayout } from '@/lib/quoteLayout';
+import { parseLayout, QUOTE_LAYOUTS, type QuoteLayout } from '@/lib/quoteLayout';
+import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -32,6 +33,8 @@ export default function AppQuotePreview() {
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('Pré-visualização');
   const [quote, setQuote] = useState<any>(null);
+  // Modelo escolhido no seletor da barra: só altera esta pré-visualização (e a impressão), não o orçamento guardado.
+  const [layoutOverride, setLayoutOverride] = useState<QuoteLayout | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -109,7 +112,7 @@ export default function AppQuotePreview() {
         status: q.status,
         paymentTerms: (q as any).payment_terms ?? defaultTerms,
         paymentAnchor: (q as any).responded_at ?? (q as any).sent_at ?? q.created_at,
-        layout: parseLayout(cs.layout),
+        layout: layoutOverride ?? parseLayout(cs.layout),
       vatLabel: vatLabel(cs),
         extras: cs.extras ?? null,
       };
@@ -122,7 +125,7 @@ export default function AppQuotePreview() {
       setHtml(generated);
       setLoading(false);
     })();
-  }, [id, user, isPro, limits.attachments, limits.removeWatermark]);
+  }, [id, user, isPro, limits.attachments, limits.removeWatermark, layoutOverride]);
 
   const handlePrint = () => {
     if (!html) return;
@@ -169,6 +172,27 @@ export default function AppQuotePreview() {
               </div>
               <h1 className="font-heading font-bold truncate">{title}</h1>
             </div>
+          </div>
+          <div role="radiogroup" aria-label="Modelo" className="flex w-full gap-1 rounded-lg bg-muted p-1 sm:w-auto">
+            {QUOTE_LAYOUTS.map((o) => {
+              const active = (layoutOverride ?? parseLayout((quote?.company_snapshot as any)?.layout)) === o.value;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={!quote}
+                  onClick={() => setLayoutOverride(o.value)}
+                  className={cn(
+                    'h-8 flex-1 rounded-md px-3 text-sm font-medium transition-colors sm:flex-none',
+                    active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {o.label.split(' ')[0]}
+                </button>
+              );
+            })}
           </div>
           <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
             {/* Mobile layout: menu + Download + WhatsApp (full-width) */}

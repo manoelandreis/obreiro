@@ -1,10 +1,14 @@
-import { Wrench, Package, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Wrench, Package, Plus, Trash2, Check } from 'lucide-react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CollapsibleSection } from '@/components/app/CollapsibleSection';
 import { Textarea } from '@/components/ui/textarea';
-import type { ServiceDetails } from '@/lib/quoteLayout';
+import { hasDetails, type ServiceDetails } from '@/lib/quoteLayout';
+import { cn } from '@/lib/utils';
 import { ServiceDetailPresetBar, useDetailPresets } from './ServiceDetailPresets';
 
 interface MaterialItem { id: string; name: string; quantity: number; unit: string; unitPrice: number; }
@@ -32,6 +36,105 @@ interface ServicesSectionProps {
 
 const fmt = (v: number) => v.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
 
+const DETAIL_FIELDS = [
+  ['framing', 'Enquadramento', 'Ex: Remoção integral dos elementos existentes...'],
+  ['objective', 'Objetivo', 'Ex: Libertar a divisão para a nova instalação...'],
+  ['steps', 'Etapas do processo (uma por linha)', 'Proteção de pavimentos\nDesmontagem de móveis'],
+  ['specs', 'Especificações (uma por linha)', 'Tampo 38 mm resistente à humidade'],
+] as const;
+
+interface DetailBoxProps {
+  svc: ServiceItem;
+  presets: ReturnType<typeof useDetailPresets>['presets'];
+  onSavePreset: ReturnType<typeof useDetailPresets>['save'];
+  onRemovePreset: ReturnType<typeof useDetailPresets>['remove'];
+  /** Abre por defeito quando o modelo é «Detalhado» e o serviço já tem detalhe. */
+  openByDefault: boolean;
+  onUpdateDetails?: (serviceId: string, field: keyof ServiceDetails, value: string) => void;
+  onSetDetails?: (serviceId: string, details: ServiceDetails) => void;
+}
+
+/** «+ Detalhe técnico · opcional»: caixa inline no web, Sheet no mobile. Os detalhes guardam-se sempre. */
+function ServiceDetailBox({ svc, presets, onSavePreset, onRemovePreset, openByDefault, onUpdateDetails, onSetDetails }: DetailBoxProps) {
+  const isMobile = useIsMobile();
+  const [open, setOpen] = useState(openByDefault);
+  const filled = hasDetails(svc.details);
+  if (!onUpdateDetails) return null;
+
+  const fields = (
+    <div className="grid gap-3 md:grid-cols-2">
+      {DETAIL_FIELDS.map(([k, label, ph]) => (
+        <div key={k}>
+          <Label htmlFor={`svc-${k}-${svc.id}`}>{label}</Label>
+          <Textarea
+            id={`svc-${k}-${svc.id}`}
+            rows={k === 'steps' || k === 'specs' ? 4 : 3}
+            placeholder={ph}
+            value={svc.details?.[k] || ''}
+            onChange={(e) => onUpdateDetails(svc.id, k, e.target.value)}
+          />
+        </div>
+      ))}
+    </div>
+  );
+
+  const presetBar = onSetDetails && (
+    <ServiceDetailPresetBar
+      serviceName={svc.name}
+      details={svc.details}
+      presets={presets}
+      onApply={(d) => onSetDetails(svc.id, d)}
+      onSave={onSavePreset}
+      onRemove={onRemovePreset}
+    />
+  );
+
+  return (
+    <div className="border-t pt-4">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className={cn('gap-2 px-2', filled && 'text-success-soft-foreground')}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {filled ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+        Detalhe técnico <span className="font-normal text-muted-foreground">· {filled ? 'preenchido' : 'opcional'}</span>
+      </Button>
+
+      {!isMobile && open && (
+        <div className="mt-3 space-y-3 rounded-lg bg-primary/5 p-4">
+          {presetBar}
+          {fields}
+        </div>
+      )}
+
+      {isMobile && (
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto rounded-t-lg">
+            <SheetHeader>
+              <SheetTitle className="text-h3">Detalhe técnico{svc.name ? ` · ${svc.name}` : ''}</SheetTitle>
+            </SheetHeader>
+            <div className="mt-4 space-y-3">
+              {presetBar}
+              {fields}
+              <div className="flex gap-2 pt-2">
+                <Button type="button" variant="outline" className="h-11 flex-1" onClick={() => onSetDetails?.(svc.id, {})} disabled={!filled}>
+                  Limpar
+                </Button>
+                <Button type="button" className="h-11 flex-1" onClick={() => setOpen(false)}>
+                  Guardar detalhe
+                </Button>
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
 export function ServicesSection({
   services,
   templates,
@@ -50,7 +153,7 @@ export function ServicesSection({
   onSetDetails,
   userId,
 }: ServicesSectionProps) {
-  const { presets, save, remove } = useDetailPresets(showDetails ? userId : undefined);
+  const { presets, save, remove } = useDetailPresets(userId);
   const serviceLabor = (s: ServiceItem) => s.pricePerHour * s.hours;
   const serviceMats = (s: ServiceItem) => s.materials.reduce((a, m) => a + m.quantity * m.unitPrice, 0);
   const serviceTotal = (s: ServiceItem) => serviceLabor(s) + serviceMats(s);
@@ -58,8 +161,9 @@ export function ServicesSection({
   return (
     <CollapsibleSection
       icon={Wrench}
-      title="Serviços e Materiais"
-      summary={subtotal > 0 ? `(${fmt(subtotal)})` : undefined}
+      title="Serviços e materiais"
+      id="servicos"
+      summary={subtotal > 0 ? fmt(subtotal) : undefined}
       open={expanded}
       onToggle={onToggle}
     >
@@ -92,26 +196,15 @@ export function ServicesSection({
                 <Input id={`svc-desc-${svc.id}`} value={svc.description} onChange={(e) => onUpdateService(svc.id, 'description', e.target.value)} />
               </div>
             </div>
-            {showDetails && onUpdateDetails && (
-              <div className="grid gap-3 border-t pt-4">
-                <div className="text-sm font-medium">Detalhe técnico</div>
-                {onSetDetails && (
-                  <ServiceDetailPresetBar serviceName={svc.name} details={svc.details} presets={presets}
-                    onApply={(d) => onSetDetails(svc.id, d)} onSave={save} onRemove={remove} />
-                )}
-                {([
-                  ['framing', 'Enquadramento', 'Ex: Remoção integral dos elementos existentes...'],
-                  ['objective', 'Objetivo', 'Ex: Libertar a divisão para a nova instalação...'],
-                  ['steps', 'Etapas do processo (uma por linha)', 'Proteção de pavimentos\nDesmontagem de móveis'],
-                  ['specs', 'Especificações (uma por linha)', 'Tampo 38 mm resistente à humidade'],
-                ] as const).map(([k, label, ph]) => (
-                  <div key={k}>
-                    <Label htmlFor={`svc-${k}-${svc.id}`}>{label}</Label>
-                    <Textarea id={`svc-${k}-${svc.id}`} rows={k === 'steps' || k === 'specs' ? 3 : 2} placeholder={ph} value={svc.details?.[k] || ''} onChange={(e) => onUpdateDetails(svc.id, k, e.target.value)} />
-                  </div>
-                ))}
-              </div>
-            )}
+            <ServiceDetailBox
+              svc={svc}
+              presets={presets}
+              onSavePreset={save}
+              onRemovePreset={remove}
+              openByDefault={!!showDetails && hasDetails(svc.details)}
+              onUpdateDetails={onUpdateDetails}
+              onSetDetails={onSetDetails}
+            />
             <div className="text-right text-sm text-muted-foreground">
               Mão de obra: <span className="font-medium text-foreground">{fmt(serviceLabor(svc))}</span>
             </div>

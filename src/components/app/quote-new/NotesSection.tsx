@@ -14,7 +14,7 @@ export function NotesSection({ notes, onNotesChange, expanded, onToggle }: Notes
   return (
     <CollapsibleSection
       icon={FileText}
-      title="Notas / Termos e Condições"
+      title="Notas e condições"
       open={expanded}
       onToggle={onToggle}
     >

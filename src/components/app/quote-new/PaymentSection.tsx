@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Wallet, Plus, Trash2 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +30,13 @@ interface PaymentSectionProps {
   userId?: string;
   vatRegime: VatRegime;
   onVatRegimeChange: (v: VatRegime) => void;
+  /** IBAN e MB WAY vêm das Definições; aqui só se mostram. */
+  iban?: string;
+  mbway?: string;
+  /** Mostrar «Guardar como padrão nas Definições» (primeiro orçamento da conta). */
+  showSaveDefault?: boolean;
+  saveAsDefault?: boolean;
+  onSaveAsDefaultChange?: (v: boolean) => void;
 }
 
 const fmt = (v: number) => v.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
@@ -44,6 +54,11 @@ export function PaymentSection({
   userId,
   vatRegime,
   onVatRegimeChange,
+  iban = '',
+  mbway = '',
+  showSaveDefault = false,
+  saveAsDefault = true,
+  onSaveAsDefaultChange,
 }: PaymentSectionProps) {
   const [openNewPayment, setOpenNewPayment] = useState(false);
   const [paymentDraft, setPaymentDraft] = useState<CustomPaymentTemplate | null>(null);
@@ -102,15 +117,44 @@ export function PaymentSection({
       <CollapsibleSection
         icon={Wallet}
         title="Pagamento"
-        summary={<span>({summaryLabel})</span>}
-        inlineSummary
+        summary={summaryLabel}
         open={expanded}
         onToggle={onToggle}
       >
         <div className="space-y-4">
+          <div>
+            <Label>Quando é pago</Label>
+            <div className="mt-1.5 flex flex-wrap gap-2" role="radiogroup" aria-label="Quando é pago">
+              {([
+                ['100_end', 'Tudo no fim'],
+                ['50_50', '50% + 50%'],
+                ['30_70', '30% + 70%'],
+                ['__new', 'Personalizado'],
+              ] as const).map(([key, label]) => {
+                const active = key === '__new'
+                  ? openNewPayment || selectedPaymentKey === 'custom' || selectedPaymentKey.startsWith('tpl:')
+                  : !openNewPayment && selectedPaymentKey === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => handleValueChange(key)}
+                    className={cn(
+                      'h-9 rounded-full border px-4 text-sm font-medium transition-colors',
+                      active ? 'border-primary bg-accent-soft text-accent-soft-foreground' : 'border-border bg-card hover:bg-muted/40',
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label>Modelo</Label>
+            <Label>Outros modelos</Label>
             <MobileSheetSelect
               value={openNewPayment ? '__new' : selectedPaymentKey}
               onChange={handleValueChange}
@@ -151,6 +195,37 @@ export function PaymentSection({
               ))}
             </div>
           </div>}
+          {!openNewPayment && (
+            <div className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="quote-mbway">MB WAY</Label>
+                  <Input id="quote-mbway" value={mbway} readOnly placeholder="Sem número definido" className="bg-muted/40" />
+                </div>
+                <div>
+                  <Label htmlFor="quote-iban">IBAN</Label>
+                  <Input id="quote-iban" value={iban} readOnly placeholder="Sem IBAN definido" className="bg-muted/40" />
+                </div>
+              </div>
+              {userId && !iban.trim() && (
+                <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive-soft p-3 text-destructive-soft-foreground">
+                  <div className="text-sm">
+                    <p className="font-semibold">Falta o IBAN</p>
+                    <p>Sem ele, o cliente não sabe para onde transferir.</p>
+                  </div>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/app/settings">Adicionar IBAN</Link>
+                  </Button>
+                </div>
+              )}
+              {showSaveDefault && (
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox checked={saveAsDefault} onCheckedChange={(v) => onSaveAsDefaultChange?.(v === true)} />
+                  Guardar como padrão nas Definições
+                </label>
+              )}
+            </div>
+          )}
           {openNewPayment && paymentDraft && (
             <div className="space-y-4">
               <div>

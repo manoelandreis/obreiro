@@ -7,3 +7,5 @@
 - Quote PDFs use embedded Latin Poppins/Inter fonts and the online quote's service-row and primary/accent colour roles, with print-only spacing for A4 pagination so exports stay visually consistent offline.- Quote presentation templates (layout + extras) live in company_snapshot and per-service `details` in services JSON, so the public RPC and PDF read them without schema changes.
 
 - AI quote prompt: free text is sent to the quote-from-prompt edge function (auth required, store:false) and returned as structured services/materials/extras; nothing is persisted server-side, preserving the local-only quote data rule.
+
+- Scope: Obreiro works only in euros (EUR) and only for Portugal (pt-PT text, NIF, IVA, +351 phones, Portuguese IBAN). Do not add currency or country options.

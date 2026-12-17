@@ -1,8 +1,6 @@
 import { Users } from 'lucide-react';
 import { Label } from '@/components/ui/label';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
+import { MobileSheetSelect, type SheetSelectOption } from '@/components/app/MobileSheetSelect';
 import { CollapsibleSection } from '@/components/app/CollapsibleSection';
 
 interface ClientRow {
@@ -43,24 +41,23 @@ export function ClientSection({
       <div className="space-y-4">
         <div>
           <Label>Selecionar cliente existente</Label>
-          <Select
+          <MobileSheetSelect
             value={selectedClientId}
-            onValueChange={(v) => {
+            title="Selecionar cliente"
+            placeholder="Escolher cliente..."
+            emptyMessage="Nenhum cliente ainda."
+            options={[
+              ...clients.map<SheetSelectOption>((c) => ({ value: c.id, label: c.name })),
+              { value: '__new', label: '+ Novo Cliente', primary: true, dividerBefore: clients.length > 0 },
+            ]}
+            onChange={(v) => {
               if (v === '__new') {
                 onNewClient();
                 return;
               }
               onSelectClient(v);
             }}
-          >
-            <SelectTrigger><SelectValue placeholder="Escolher cliente..." /></SelectTrigger>
-            <SelectContent>
-              {clients.length === 0 && <div className="p-2 text-sm text-muted-foreground">Nenhum cliente ainda.</div>}
-              {clients.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-              {clients.length > 0 && <div className="my-1 border-t" />}
-              <SelectItem value="__new" className="text-primary font-medium">+ Novo Cliente</SelectItem>
-            </SelectContent>
-          </Select>
+          />
         </div>
 
         {selectedClient && (

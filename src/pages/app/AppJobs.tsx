@@ -8,9 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
+import { MobileSheetSelect } from '@/components/app/MobileSheetSelect';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -140,12 +138,13 @@ export default function AppJobs() {
                     <ListChecks className="h-4 w-4" /> Gerir Tarefas
                   </Button>
                   <FileText className="h-4 w-4 text-muted-foreground" />
-                  <Select value={j.status} onValueChange={(v) => handleStatus(j.id, v)}>
-                    <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {STATUSES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <MobileSheetSelect
+                    value={j.status}
+                    onChange={(v) => handleStatus(j.id, v)}
+                    title="Estado do trabalho"
+                    triggerClassName="w-36"
+                    options={STATUSES.map((st) => ({ value: st.value, label: st.label }))}
+                  />
                   <Button variant="ghost" size="icon" onClick={() => handleDelete(j.id)} className="text-destructive hover:text-destructive hover:bg-destructive/5">
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -170,13 +169,14 @@ export default function AppJobs() {
             </div>
             <div>
               <Label>Cliente</Label>
-              <Select value={form.clientId} onValueChange={(v) => setForm({ ...form, clientId: v })}>
-                <SelectTrigger><SelectValue placeholder="Selecione um cliente..." /></SelectTrigger>
-                <SelectContent>
-                  {clients.length === 0 && <div className="p-2 text-sm text-muted-foreground">Nenhum cliente. Crie em Clientes.</div>}
-                  {clients.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <MobileSheetSelect
+                value={form.clientId}
+                onChange={(v) => setForm({ ...form, clientId: v })}
+                title="Cliente"
+                placeholder="Selecione um cliente..."
+                emptyMessage="Nenhum cliente. Crie em Clientes."
+                options={clients.map((c) => ({ value: c.id, label: c.name }))}
+              />
             </div>
             <div>
               <Label>Descrição (Opcional)</Label>

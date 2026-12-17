@@ -13,7 +13,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Building2, ArrowLeft, Save } from 'lucide-react';
+import { Building2, ArrowLeft, Eye, Save } from 'lucide-react';
+import { PageHeader } from '@/components/app/PageHeader';
+import { MobileActionBar } from '@/components/app/MobileActionBar';
 import { ClientFormSheet } from '@/components/app/ClientFormSheet';
 import { ClientSection } from '@/components/app/quote-new/ClientSection';
 import { ServicesSection } from '@/components/app/quote-new/ServicesSection';
@@ -392,21 +394,34 @@ export default function AppQuoteNew() {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(isEdit ? `/app/quotes/${editId}` : '/app/quotes')}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-h1">{isEdit ? 'Editar Orçamento' : 'Novo Orçamento'}</h1>
-            <p className="text-muted-foreground">Preencha os dados do cliente, serviços e materiais.</p>
-          </div>
-        </div>
-        <Button className="gap-2 w-full sm:w-auto" disabled={saving} onClick={handleSave}>
-          <Save className="h-4 w-4" /> {saving ? 'A guardar...' : isEdit ? 'Guardar Alterações' : 'Guardar Orçamento'}
-        </Button>
-      </div>
+    <div className="space-y-6 max-w-5xl mx-auto pb-28 md:pb-0">
+      <PageHeader
+        title={isEdit ? 'Editar orçamento' : 'Novo orçamento'}
+        description="Preencha os dados do cliente, serviços e materiais."
+        backTo={isEdit ? `/app/quotes/${editId}` : '/app/quotes'}
+        actions={
+          <>
+            <div className="text-right mr-2">
+              <div className="text-h2 text-foreground">{fmt(total)}</div>
+              <div className="text-xs text-muted-foreground">
+                com IVA ({vatRate(vatRegime)}%) · {fmt(iva)}
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              className="gap-2"
+              disabled={saving || !isEdit}
+              title={isEdit ? undefined : 'Guarde o orçamento para o pré-visualizar.'}
+              onClick={() => navigate(`/app/quotes/${editId}/preview`)}
+            >
+              <Eye className="h-4 w-4" /> Pré-visualizar
+            </Button>
+            <Button className="gap-2" disabled={saving} onClick={handleSave}>
+              <Save className="h-4 w-4" /> {saving ? 'A guardar...' : 'Guardar'}
+            </Button>
+          </>
+        }
+      />
 
       <Card>
         <CardHeader><CardTitle className="text-base">Título</CardTitle></CardHeader>
@@ -506,19 +521,15 @@ export default function AppQuoteNew() {
         </CollapsibleSection>
       )}
 
-      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] md:bottom-4 z-20">
-        <Card>
-          <CardContent className="py-3 flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <div className="text-xs text-muted-foreground">Subtotal {fmt(subtotal)} · IVA ({vatRate(vatRegime)}%) {fmt(iva)}</div>
-              <div className="text-xl font-bold text-primary">Total: {fmt(total)}</div>
-            </div>
-            <Button className="gap-2 shrink-0" disabled={saving} onClick={handleSave}>
-              <Save className="h-4 w-4" /> {saving ? 'A guardar...' : 'Guardar'}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <MobileActionBar
+        leading={
+          <div>
+            <div className="text-xs text-muted-foreground">Total c/ IVA</div>
+            <div className="text-base font-semibold text-foreground">{fmt(total)}</div>
+          </div>
+        }
+        primary={{ label: 'Guardar', icon: Save, onClick: () => void handleSave(), loading: saving }}
+      />
 
       <ClientFormSheet
         open={openNewClient}

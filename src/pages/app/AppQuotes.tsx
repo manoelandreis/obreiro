@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { SmartStatusBadge } from '@/components/app/QuoteStatusBadge';
 import { MobilePrimaryAction } from '@/components/app/MobilePrimaryAction';
+import { PageHeader } from '@/components/app/PageHeader';
 import {
   Sheet,
   SheetContent,
@@ -229,18 +230,24 @@ export default function AppQuotes() {
   );
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-        <div>
-          <h1 className="text-h1">Orçamentos</h1>
-          <p className="text-muted-foreground">Crie e gerencie os seus orçamentos.</p>
-        </div>
-        <MobilePrimaryAction
-          label="Novo Orçamento"
-          onClick={() => navigate('/app/quotes/new')}
-          to="/app/quotes/new"
-        />
-      </div>
+    <div className="space-y-6 max-w-7xl mx-auto pb-24 md:pb-0">
+      <PageHeader
+        title="Orçamentos"
+        description="Crie e gerencie os seus orçamentos."
+        actions={
+          <Button asChild className="gap-2">
+            <Link to="/app/quotes/new">
+              <Plus className="h-4 w-4" /> Novo orçamento
+            </Link>
+          </Button>
+        }
+      />
+      <MobilePrimaryAction
+        label="Novo orçamento"
+        onClick={() => navigate('/app/quotes/new')}
+        to="/app/quotes/new"
+        hideInline
+      />
 
       <div className="grid gap-4 md:grid-cols-3">
         <StatCard

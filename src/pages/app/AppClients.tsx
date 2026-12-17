@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Search, Mail, Phone, MapPin, Trash2, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { MobilePrimaryAction } from '@/components/app/MobilePrimaryAction';
+import { PageHeader } from '@/components/app/PageHeader';
 import { ClientFormSheet } from '@/components/app/ClientFormSheet';
 
 interface Client {
@@ -45,27 +46,23 @@ export default function AppClients() {
   );
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-        <div>
-          <h1 className="text-h1">Clientes</h1>
-          <p className="text-muted-foreground">Gerir contactos e conformidade RGPD.</p>
-        </div>
-        <MobilePrimaryAction
-          label="Novo Cliente"
-          onFloatingClick={() => setOpen(true)}
-        >
-          <Button className="gap-2 w-full md:w-auto" onClick={() => setOpen(true)}>
-            <Plus className="h-4 w-4" /> Novo Cliente
+    <div className="space-y-6 max-w-7xl mx-auto pb-24 md:pb-0">
+      <PageHeader
+        title="Clientes"
+        description="Gerir contactos e conformidade RGPD."
+        actions={
+          <Button className="gap-2" onClick={() => setOpen(true)}>
+            <Plus className="h-4 w-4" /> Novo cliente
           </Button>
-        </MobilePrimaryAction>
-        <ClientFormSheet
-          open={open}
-          onOpenChange={setOpen}
-          userId={user?.id}
-          onCreated={() => void load()}
-        />
-      </div>
+        }
+      />
+      <MobilePrimaryAction label="Novo cliente" onClick={() => setOpen(true)} hideInline />
+      <ClientFormSheet
+        open={open}
+        onOpenChange={setOpen}
+        userId={user?.id}
+        onCreated={() => void load()}
+      />
 
       <Card>
         <CardContent className="pt-6">

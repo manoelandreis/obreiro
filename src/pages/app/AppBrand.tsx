@@ -3,6 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAppAuth } from '@/hooks/useAppAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { FeatureGate } from '@/components/app/FeatureGate';
+import { PageHeader } from '@/components/app/PageHeader';
+import { MobileActionBar } from '@/components/app/MobileActionBar';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -1137,13 +1139,16 @@ export default function AppBrand() {
   );
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
-      <div>
-        <h1 className="text-h1">Definições</h1>
-        <p className="text-muted-foreground">
-          Dados da empresa e identidade que aparecem nos orçamentos enviados aos clientes.
-        </p>
-      </div>
+    <div className="space-y-6 max-w-3xl mx-auto pb-28 md:pb-0">
+      <PageHeader
+        title="Definições"
+        description="Dados da empresa e identidade que aparecem nos orçamentos enviados aos clientes."
+        actions={
+          <Button onClick={saveCompany} disabled={saving}>
+            {saving ? 'A guardar...' : 'Guardar alterações'}
+          </Button>
+        }
+      />
 
       {companyCard}
       {paymentCard}
@@ -1161,6 +1166,10 @@ export default function AppBrand() {
           {brandCard}
         </FeatureGate>
       )}
+
+      <MobileActionBar
+        primary={{ label: 'Guardar alterações', onClick: () => void saveCompany(), loading: saving }}
+      />
     </div>
   );
 }

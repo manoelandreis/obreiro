@@ -14,6 +14,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Check, ChevronDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export interface SheetSelectOption {
   value: string;
@@ -32,6 +33,8 @@ interface Props {
   placeholder?: string;
   title?: string;
   triggerClassName?: string;
+  /** Mensagem quando não há opções (ex.: «Nenhum cliente ainda.»). */
+  emptyMessage?: string;
 }
 
 export function MobileSheetSelect({
@@ -42,6 +45,7 @@ export function MobileSheetSelect({
   placeholder,
   title = 'Selecione uma opção',
   triggerClassName,
+  emptyMessage,
 }: Props) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
@@ -54,9 +58,12 @@ export function MobileSheetSelect({
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
+          {options.length === 0 && emptyMessage && (
+            <div className="p-2 text-sm text-muted-foreground">{emptyMessage}</div>
+          )}
           {options.map((opt, idx) => (
             <div key={opt.value}>
-              {opt.dividerBefore && idx > 0 && <div className="my-1 border-t" />}
+              {opt.dividerBefore && idx > 0 && <div className="my-1 border-t border-border" />}
               <SelectItem
                 value={opt.value}
                 className={opt.primary ? 'text-primary font-medium' : ''}
@@ -79,12 +86,12 @@ export function MobileSheetSelect({
         type="button"
         disabled={disabled}
         onClick={() => setOpen(true)}
-        className={
-          'flex items-center justify-between gap-2 w-full h-10 px-3 rounded-md border border-input bg-background text-sm text-left disabled:opacity-50 disabled:cursor-not-allowed ' +
-          (triggerClassName ?? '')
-        }
+        className={cn(
+          'flex items-center justify-between gap-2 w-full h-10 px-3 rounded-md border border-input bg-background text-sm text-left disabled:opacity-50 disabled:cursor-not-allowed',
+          triggerClassName,
+        )}
       >
-        <span className={selected ? '' : 'text-muted-foreground'}>
+        <span className={cn('truncate', !selected && 'text-muted-foreground')}>
           {selected?.label ?? placeholder ?? 'Selecionar'}
         </span>
         <ChevronDown className="h-4 w-4 opacity-50 shrink-0" />
@@ -97,10 +104,13 @@ export function MobileSheetSelect({
         >
           <SheetHeader className="px-5 pt-5 pb-3 text-left">
             <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted" />
-            <SheetTitle className="text-xl">{title}</SheetTitle>
+            <SheetTitle className="text-h3">{title}</SheetTitle>
           </SheetHeader>
 
-          <div className="px-2 pb-6 flex flex-col">
+          <div className="px-2 pb-[calc(24px+env(safe-area-inset-bottom))] flex flex-col">
+            {options.length === 0 && emptyMessage && (
+              <p className="px-3 py-3 text-sm text-muted-foreground">{emptyMessage}</p>
+            )}
             {options.map((opt, idx) => {
               const isSelected = opt.value === value;
               return (
@@ -114,13 +124,14 @@ export function MobileSheetSelect({
                       setOpen(false);
                       onChange(opt.value);
                     }}
-                    className={
-                      'flex items-center justify-between gap-3 w-full h-14 px-3 rounded-lg text-base text-left hover:bg-muted/50 active:bg-muted ' +
-                      (opt.primary ? 'text-primary font-medium' : '')
-                    }
+                    className={cn(
+                      'flex items-center justify-between gap-3 w-full h-12 px-3 rounded-lg text-base text-left hover:bg-muted/50 active:bg-muted',
+                      opt.primary && 'text-primary font-medium',
+                      isSelected && 'font-semibold',
+                    )}
                   >
                     <span className="truncate">{opt.label}</span>
-                    {isSelected && <Check className="h-5 w-5 text-accent shrink-0" />}
+                    {isSelected && <Check className="h-5 w-5 text-primary shrink-0" />}
                   </button>
                 </div>
               );

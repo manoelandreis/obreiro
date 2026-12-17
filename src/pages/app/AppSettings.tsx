@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { SectionHeader } from '@/components/app/SectionHeader';
+import { PageHeader } from '@/components/app/PageHeader';
+import { MobileActionBar } from '@/components/app/MobileActionBar';
 import { UserCircle, AtSign, KeyRound, Upload, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -149,11 +151,16 @@ export default function AppSettings() {
   const initials = (fullName || email || 'U').slice(0, 2).toUpperCase();
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
-      <div>
-        <h1 className="text-h1">Conta</h1>
-        <p className="text-muted-foreground">Gira o seu perfil e segurança.</p>
-      </div>
+    <div className="space-y-6 max-w-3xl mx-auto pb-28 md:pb-0">
+      <PageHeader
+        title="Conta"
+        description="Gira o seu perfil e segurança."
+        actions={
+          <Button onClick={saveProfile} disabled={savingProfile}>
+            {savingProfile ? 'A guardar...' : 'Guardar alterações'}
+          </Button>
+        }
+      />
 
       {/* Dados da Conta */}
       <Card>
@@ -247,17 +254,18 @@ export default function AppSettings() {
         </CardContent>
       </Card>
 
-      {/* Save / Danger */}
+      {/* Danger */}
       <Card>
-        <CardContent className="pt-6 space-y-3">
-          <Button className="w-full bg-foreground hover:bg-foreground/90 text-background">
-            Guardar Alterações
-          </Button>
+        <CardContent className="pt-6">
           <Button variant="ghost" className="w-full bg-destructive/5 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={deleteAll}>
             Eliminar Todos os Dados
           </Button>
         </CardContent>
       </Card>
+
+      <MobileActionBar
+        primary={{ label: 'Guardar alterações', onClick: () => void saveProfile(), loading: savingProfile }}
+      />
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { BookmarkPlus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { MobileSheetSelect } from '@/components/app/MobileSheetSelect';
 import { hasDetails, type ServiceDetails } from '@/lib/quoteLayout';
 
 export interface DetailPreset { id: string; name: string; details: ServiceDetails; }
@@ -54,16 +54,18 @@ export function ServiceDetailPresetBar({ serviceName, details, presets, onApply,
     <div className="flex flex-col sm:flex-row gap-2">
       {presets.length > 0 && (
         <div className="flex gap-2 flex-1 min-w-0">
-          <Select value={selected} onValueChange={(v) => {
-            setSelected(v);
-            const p = presets.find((x) => x.id === v);
-            if (p) { onApply({ ...p.details }); toast.success(`Detalhe «${p.name}» aplicado.`); }
-          }}>
-            <SelectTrigger className="flex-1 min-w-0"><SelectValue placeholder="Usar detalhe guardado..." /></SelectTrigger>
-            <SelectContent>
-              {presets.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <MobileSheetSelect
+            value={selected}
+            title="Detalhe guardado"
+            placeholder="Usar detalhe guardado..."
+            triggerClassName="flex-1 min-w-0"
+            options={presets.map((p) => ({ value: p.id, label: p.name }))}
+            onChange={(v) => {
+              setSelected(v);
+              const p = presets.find((x) => x.id === v);
+              if (p) { onApply({ ...p.details }); toast.success(`Detalhe «${p.name}» aplicado.`); }
+            }}
+          />
           {selected && (
             <Button type="button" variant="ghost" size="icon" aria-label="Apagar detalhe guardado"
               onClick={() => { if (window.confirm('Apagar este detalhe guardado?')) { onRemove(selected); setSelected(''); } }}>

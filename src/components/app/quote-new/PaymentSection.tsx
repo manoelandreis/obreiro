@@ -4,9 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
+import { MobileSheetSelect, type SheetSelectOption } from '@/components/app/MobileSheetSelect';
 import { CollapsibleSection } from '@/components/app/CollapsibleSection';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -113,29 +111,29 @@ export function PaymentSection({
           <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label>Modelo</Label>
-            <Select value={openNewPayment ? '__new' : selectedPaymentKey} onValueChange={handleValueChange}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {paymentTemplates.map((t) => (
-                  <SelectItem key={t.id} value={`tpl:${t.id}`}>{t.name}</SelectItem>
-                ))}
-                {paymentTemplates.length > 0 && <div className="my-1 border-t" />}
-                {PAYMENT_PRESETS.filter((p) => p.id !== 'custom').map((p) => (
-                  <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>
-                ))}
-                <div className="my-1 border-t" />
-                <SelectItem value="__new" className="text-primary font-medium">+ Novo modelo personalizado</SelectItem>
-              </SelectContent>
-            </Select>
+            <MobileSheetSelect
+              value={openNewPayment ? '__new' : selectedPaymentKey}
+              onChange={handleValueChange}
+              title="Modelo de pagamento"
+              options={[
+                ...paymentTemplates.map<SheetSelectOption>((t) => ({ value: `tpl:${t.id}`, label: t.name })),
+                ...PAYMENT_PRESETS.filter((p) => p.id !== 'custom').map<SheetSelectOption>((p, i) => ({
+                  value: p.id,
+                  label: p.label,
+                  dividerBefore: i === 0 && paymentTemplates.length > 0,
+                })),
+                { value: '__new', label: '+ Novo modelo personalizado', primary: true, dividerBefore: true },
+              ]}
+            />
           </div>
           <div>
             <Label>Taxa de IVA</Label>
-            <Select value={vatRegime} onValueChange={(v) => onVatRegimeChange(v as VatRegime)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {VAT_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <MobileSheetSelect
+              value={vatRegime}
+              onChange={(v) => onVatRegimeChange(v as VatRegime)}
+              title="Taxa de IVA"
+              options={VAT_OPTIONS.map<SheetSelectOption>((o) => ({ value: o.value, label: o.label }))}
+            />
             {VAT_OPTIONS.find((o) => o.value === vatRegime)?.note && (
               <p className="text-xs text-muted-foreground mt-1">{VAT_OPTIONS.find((o) => o.value === vatRegime)?.note}</p>
             )}

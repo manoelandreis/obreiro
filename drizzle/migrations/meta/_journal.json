@@ -29,6 +29,13 @@
       "when": 1792072710417,
       "tag": "0003_service_detail_presets",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797534490515,
+      "tag": "0004_add_quote_payments_and_user_settings",
+      "breakpoints": true
     }
   ]
 }

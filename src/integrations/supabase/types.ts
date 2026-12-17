@@ -229,6 +229,7 @@ export type Database = {
           job_id: string | null
           notes: string | null
           payment_terms: Json | null
+          payments_received: NonNullable<Json>
           public_token: string | null
           responded_at: string | null
           sent_at: string | null
@@ -254,6 +255,7 @@ export type Database = {
           job_id?: string | null
           notes?: string | null
           payment_terms?: Json | null
+          payments_received?: NonNullable<Json>
           public_token?: string | null
           responded_at?: string | null
           sent_at?: string | null
@@ -278,6 +280,7 @@ export type Database = {
           job_id?: string | null
           notes?: string | null
           payment_terms?: Json | null
+          payments_received?: NonNullable<Json>
           public_token?: string | null
           responded_at?: string | null
           sent_at?: string | null
@@ -312,95 +315,155 @@ export type Database = {
           avatar_url: string | null
           brand_color_accent: string | null
           brand_color_primary: string | null
+          client_types: string[]
           company_address: string | null
+          company_city: string | null
           company_description: string | null
           company_email: string | null
+          company_license: string | null
           company_name: string | null
           company_nif: string | null
           company_phone: string | null
+          company_postal_code: string | null
           company_terms: string | null
           created_at: string
+          current_tools: string[]
+          default_layout: string
           default_payment_terms: Json | null
+          default_signer: string | null
           full_name: string | null
           logo_bg: string
           logo_height: number
           logo_kind: string
           logo_url: string | null
+          monthly_volume: string | null
+          onboarding_completed_at: string | null
           payment_conditions: string | null
+          payment_holder: string | null
           payment_iban: string | null
           payment_mbway: string | null
+          payment_other: string | null
+          payment_reference_required: boolean
           payment_term_presets: NonNullable<Json>
           payment_term_templates: Json | null
           pin_enabled: boolean
           pin_hash: string | null
           pin_salt: string | null
+          quote_number_prefix: string
           quote_validity_days: number
+          show_iban: boolean
+          show_mbway: boolean
+          team_size: string | null
           terms_templates: NonNullable<Json>
+          trades: string[]
+          trades_other: string | null
           updated_at: string
           user_id: string
+          whatsapp_contact_optin: boolean
+          whatsapp_contact_optin_at: string | null
         }
         ComputedFields: never
         Insert: {
           avatar_url?: string | null
           brand_color_accent?: string | null
           brand_color_primary?: string | null
+          client_types?: string[]
           company_address?: string | null
+          company_city?: string | null
           company_description?: string | null
           company_email?: string | null
+          company_license?: string | null
           company_name?: string | null
           company_nif?: string | null
           company_phone?: string | null
+          company_postal_code?: string | null
           company_terms?: string | null
           created_at?: string
+          current_tools?: string[]
+          default_layout?: string
           default_payment_terms?: Json | null
+          default_signer?: string | null
           full_name?: string | null
           logo_bg?: string
           logo_height?: number
           logo_kind?: string
           logo_url?: string | null
+          monthly_volume?: string | null
+          onboarding_completed_at?: string | null
           payment_conditions?: string | null
+          payment_holder?: string | null
           payment_iban?: string | null
           payment_mbway?: string | null
+          payment_other?: string | null
+          payment_reference_required?: boolean
           payment_term_presets?: NonNullable<Json>
           payment_term_templates?: Json | null
           pin_enabled?: boolean
           pin_hash?: string | null
           pin_salt?: string | null
+          quote_number_prefix?: string
           quote_validity_days?: number
+          show_iban?: boolean
+          show_mbway?: boolean
+          team_size?: string | null
           terms_templates?: NonNullable<Json>
+          trades?: string[]
+          trades_other?: string | null
           updated_at?: string
           user_id: string
+          whatsapp_contact_optin?: boolean
+          whatsapp_contact_optin_at?: string | null
         }
         Update: {
           avatar_url?: string | null
           brand_color_accent?: string | null
           brand_color_primary?: string | null
+          client_types?: string[]
           company_address?: string | null
+          company_city?: string | null
           company_description?: string | null
           company_email?: string | null
+          company_license?: string | null
           company_name?: string | null
           company_nif?: string | null
           company_phone?: string | null
+          company_postal_code?: string | null
           company_terms?: string | null
           created_at?: string
+          current_tools?: string[]
+          default_layout?: string
           default_payment_terms?: Json | null
+          default_signer?: string | null
           full_name?: string | null
           logo_bg?: string
           logo_height?: number
           logo_kind?: string
           logo_url?: string | null
+          monthly_volume?: string | null
+          onboarding_completed_at?: string | null
           payment_conditions?: string | null
+          payment_holder?: string | null
           payment_iban?: string | null
           payment_mbway?: string | null
+          payment_other?: string | null
+          payment_reference_required?: boolean
           payment_term_presets?: NonNullable<Json>
           payment_term_templates?: Json | null
           pin_enabled?: boolean
           pin_hash?: string | null
           pin_salt?: string | null
+          quote_number_prefix?: string
           quote_validity_days?: number
+          show_iban?: boolean
+          show_mbway?: boolean
+          team_size?: string | null
           terms_templates?: NonNullable<Json>
+          trades?: string[]
+          trades_other?: string | null
           updated_at?: string
           user_id?: string
+          whatsapp_contact_optin?: boolean
+          whatsapp_contact_optin_at?: string | null
         }
         Relationships: []
       }

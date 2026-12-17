@@ -1,6 +1,7 @@
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAppAuth } from '@/hooks/useAppAuth';
+import { useSubscription, TIER_LABEL } from '@/hooks/useSubscription';
 import { supabase } from '@/integrations/supabase/client';
 import { Users, LogOut, Lock, FileText, Building2, CircleUser, Sparkles, Menu, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ const nav = [
 
 export default function AppLayout() {
   const { user, loading, signOut } = useAppAuth();
+  const { tier, limits, loading: subLoading } = useSubscription();
   const navigate = useNavigate();
   const [pinEnabled, setPinEnabled] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -31,6 +33,7 @@ export default function AppLayout() {
   const [verifying, setVerifying] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoError, setLogoError] = useState(false);
+  const [quotesThisMonth, setQuotesThisMonth] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -46,6 +49,15 @@ export default function AppLayout() {
       });
   }, [user]);
 
+  // Monthly usage for the sidebar plan card — same source as the quota check in AppQuoteNew.
+  useEffect(() => {
+    if (!user || subLoading || limits.monthlyQuotes == null) { setQuotesThisMonth(null); return; }
+    const now = new Date();
+    const monthRef = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    void supabase.from('quote_usage_monthly').select('quotes_created').eq('user_id', user.id).eq('month_ref', monthRef).maybeSingle()
+      .then(({ data }) => setQuotesThisMonth(data?.quotes_created ?? 0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, subLoading, limits.monthlyQuotes]);
 
   const tryUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,6 +77,20 @@ export default function AppLayout() {
     setPinInput('');
   };
 
+  const logo = (size: number) => !logoError && (
+    <div
+      className="rounded-sm overflow-hidden flex items-center justify-center bg-card shrink-0"
+      style={{ width: size, height: size }}
+    >
+      <img
+        src={obreiroLogo.url}
+        alt="Obreiro"
+        className="w-full h-full object-contain"
+        onError={() => setLogoError(true)}
+      />
+    </div>
+  );
+
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">A carregar...</div>;
   if (!user) {
     // MVP: visitors can build their first quote without an account; sign-up is asked on save.
@@ -73,8 +99,8 @@ export default function AppLayout() {
         <div className="min-h-screen bg-background">
           <header className="flex items-center justify-between gap-3 px-4 md:px-8 h-14 border-b border-border bg-card sticky top-0 z-30">
             <NavLink to="/" className="flex items-center gap-2">
-              <img src={obreiroLogo.url} alt="Obreiro" className="h-8 w-8 rounded-sm object-contain" />
-              <span className="font-heading text-base font-bold tracking-tight">Obreiro</span>
+              {logo(32)}
+              <span className="font-heading text-base font-semibold tracking-tight">Obreiro</span>
             </NavLink>
             <Button size="sm" variant="ghost" asChild><NavLink to="/app/login">Entrar</NavLink></Button>
           </header>
@@ -85,26 +111,22 @@ export default function AppLayout() {
     return <Navigate to="/app/login" replace />;
   }
 
+  const displayName = (user.user_metadata?.full_name as string | undefined)?.trim()
+    || user.email?.split('@')[0]
+    || 'Conta';
+  const initials = displayName.split(/[\s._-]+/).filter(Boolean).slice(0, 2)
+    .map((p) => p[0]?.toUpperCase()).join('') || 'U';
+  const quota = limits.monthlyQuotes;
+  const used = quotesThisMonth ?? 0;
+
   const sidebarContent = (
     <>
-      <div className="p-5 flex items-center gap-2.5">
-        {!logoError && (
-          <div
-            className="rounded-sm overflow-hidden flex items-center justify-center bg-card shrink-0"
-            style={{ width: 32, height: 32 }}
-          >
-            <img
-              src={obreiroLogo.url}
-              alt="Obreiro"
-              className="w-full h-full object-contain"
-              onError={() => setLogoError(true)}
-            />
-          </div>
-        )}
-        <span className="font-heading text-lg font-bold tracking-tight text-foreground">Obreiro</span>
+      <div className="px-5 pt-5 pb-3 flex items-center gap-2.5">
+        {logo(32)}
+        <span className="font-heading text-lg font-semibold tracking-tight text-sidebar-foreground">Obreiro</span>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
         {nav.map((item) => (
           <NavLink
             key={item.to}
@@ -112,35 +134,61 @@ export default function AppLayout() {
             end
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${
+              `flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors ${
                 isActive
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted'
+                  ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
+                  : 'text-sidebar-foreground/80 font-medium hover:bg-muted hover:text-sidebar-foreground'
               }`
             }
           >
-            <item.icon className="h-5 w-5" />
+            <item.icon className="h-5 w-5 shrink-0" />
             {item.label}
           </NavLink>
         ))}
       </nav>
 
-      <div className="p-4 border-t border-border space-y-2">
-        <div className="rounded-xl bg-muted/60 p-3 flex items-center gap-3">
-          <div className="h-8 w-8 rounded-full bg-primary/15" />
-          <div className="flex-1 min-w-0">
-            <div className="text-xs uppercase tracking-wide text-muted-foreground">Conta</div>
-            <div className="text-sm font-medium truncate">{user.email}</div>
+      <div className="p-3 space-y-3">
+        {quota != null && (
+          <div className="rounded-lg bg-accent-soft p-4">
+            <div className="text-sm font-semibold text-foreground">Plano {TIER_LABEL[tier]}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">
+              {used} de {quota} orçamentos usados este mês.
+            </div>
+            <div className="mt-3 h-1.5 rounded-full bg-primary/15 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-primary transition-[width]"
+                style={{ width: `${Math.min(100, Math.round((used / quota) * 100))}%` }}
+              />
+            </div>
+            <NavLink
+              to="/app/planos"
+              onClick={() => setMobileOpen(false)}
+              className="inline-block mt-3 text-sm font-semibold text-accent-soft-foreground hover:underline"
+            >
+              Ver planos
+            </NavLink>
           </div>
+        )}
+
+        <div className="rounded-lg border border-sidebar-border bg-card p-3 flex items-center gap-3">
+          <div className="h-9 w-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold shrink-0">
+            {initials}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-semibold truncate">{displayName}</div>
+            <div className="text-xs text-muted-foreground truncate">{user.email}</div>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/5"
+            aria-label="Sair"
+            title="Sair"
+            onClick={async () => { await signOut(); navigate('/app/login'); }}
+          >
+            <LogOut className="h-4 w-4" />
+          </Button>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="w-full justify-start gap-2 text-destructive hover:text-destructive hover:bg-destructive/5"
-          onClick={async () => { await signOut(); navigate('/app/login'); }}
-        >
-          <LogOut className="h-4 w-4" /> Sair
-        </Button>
       </div>
     </>
   );
@@ -148,13 +196,13 @@ export default function AppLayout() {
   return (
     <div className="min-h-screen flex bg-background">
       {/* Sidebar (desktop) */}
-      <aside className="hidden md:flex w-64 shrink-0 bg-card border-r border-border flex-col">
+      <aside className="hidden md:flex w-64 shrink-0 bg-sidebar border-r border-sidebar-border flex-col sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
       {/* Mobile sidebar */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="p-0 w-72 flex flex-col bg-card">
+        <SheetContent side="left" className="p-0 w-72 flex flex-col bg-sidebar">
           {sidebarContent}
         </SheetContent>
       </Sheet>
@@ -162,33 +210,27 @@ export default function AppLayout() {
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Mobile top bar */}
-        <header className="md:hidden flex items-center gap-3 px-4 h-14 border-b border-border bg-card sticky top-0 z-30">
+        <header className="md:hidden flex items-center gap-2 px-2 h-14 border-b border-border bg-card sticky top-0 z-30">
           <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
             <Menu className="h-5 w-5" />
           </Button>
-
-          <div className="flex items-center gap-2">
-            {!logoError && (
-              <div
-                className="rounded-sm overflow-hidden flex items-center justify-center bg-card shrink-0"
-                style={{ width: 32, height: 32 }}
-              >
-                <img
-                  src={obreiroLogo.url}
-                  alt="Obreiro"
-                  className="w-full h-full object-contain"
-                  onError={() => setLogoError(true)}
-                />
-              </div>
-            )}
-            <span className="font-heading text-base font-bold tracking-tight">Obreiro</span>
-          </div>
+          <NavLink to="/app/quotes" className="flex items-center gap-2 flex-1 min-w-0">
+            {logo(28)}
+            <span className="font-heading text-base font-semibold tracking-tight truncate">Obreiro</span>
+          </NavLink>
+          <NavLink
+            to="/app/settings"
+            aria-label="Conta"
+            className="h-9 w-9 mr-1 rounded-full bg-accent-soft text-accent-soft-foreground flex items-center justify-center text-xs font-semibold shrink-0"
+          >
+            {initials}
+          </NavLink>
         </header>
+
         <main className="flex-1 p-4 md:p-8 overflow-x-auto">
           <Outlet />
         </main>
       </div>
-
 
       {/* PIN lock overlay */}
       <Dialog open={locked} onOpenChange={() => {}}>

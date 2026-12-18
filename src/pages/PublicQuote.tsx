@@ -10,6 +10,7 @@ import { CheckCircle2, XCircle, FileText, Loader2, ShieldCheck, Download } from 
 import { toast } from 'sonner';
 import { PaymentTermsCard } from '@/components/app/PaymentTermsCard';
 import { DEFAULT_PAYMENT_TERMS, type PaymentTerms } from '@/lib/paymentTerms';
+import { paymentInfo } from '@/lib/companySnapshot';
 import { QuoteStickyNav } from '@/components/app/QuoteStickyNav';
 import { DetailedSections } from '@/components/app/DetailedQuoteSections';
 import { ExecutiveQuoteView } from '@/components/app/ExecutiveQuoteView';
@@ -112,8 +113,10 @@ export default function PublicQuote() {
         email: cs.email ?? cs.company_email,
         phone: cs.phone ?? cs.company_phone,
         address: cs.address ?? cs.company_address,
-        iban: cs.iban ?? cs.payment_iban,
-        mbway: cs.mbway ?? cs.payment_mbway,
+        ...paymentInfo(cs),
+        license: cs.license,
+        default_signer: cs.default_signer,
+        quote_number_prefix: cs.quote_number_prefix,
       },
       client: { name: cl.name, email: cl.email, phone: cl.phone, address: cl.address },
       services: quote.services || [],
@@ -239,8 +242,10 @@ export default function PublicQuote() {
                   )}
                 </div>
                 {cs.nif && <div className="text-xs text-muted-foreground mt-2">NIF: {cs.nif}</div>}
+                {cs.license && <div className="text-xs text-muted-foreground">Licença / Alvará: {cs.license}</div>}
                 {cs.email && <div className="text-xs text-muted-foreground">{cs.email}</div>}
                 {cs.phone && <div className="text-xs text-muted-foreground">{cs.phone}</div>}
+                {cs.address && <div className="text-xs text-muted-foreground">{cs.address}</div>}
               </div>
               <div className="text-right">
                 <div className="text-xs uppercase tracking-wide font-semibold text-muted-foreground">
@@ -330,8 +335,7 @@ export default function PublicQuote() {
               paymentTerms={quote.payment_terms ?? DEFAULT_PAYMENT_TERMS}
               total={Number(quote.total)}
               anchor={quote.responded_at ?? quote.sent_at ?? quote.created_at}
-              mbway={cs.mbway}
-              iban={cs.iban}
+              {...paymentInfo(cs)}
             />
             </>)}
 

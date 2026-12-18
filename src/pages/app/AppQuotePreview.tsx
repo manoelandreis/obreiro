@@ -2,6 +2,7 @@ import { parseLayout } from '@/lib/quoteLayout';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { paymentInfo } from '@/lib/companySnapshot';
 import { useAppAuth } from '@/hooks/useAppAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { Button } from '@/components/ui/button';
@@ -60,7 +61,7 @@ export default function AppQuotePreview() {
       const { data: settings } = await supabase
         .from('app_user_settings')
         .select(
-          'default_payment_terms, payment_iban, payment_mbway, company_name, company_nif, company_email, company_phone, company_address' as any
+          'default_payment_terms, payment_iban, payment_mbway, company_name, company_nif, company_email, company_phone, company_address, show_iban, show_mbway, payment_holder, payment_other, payment_reference_required, default_signer, quote_number_prefix' as any
         )
         .eq('user_id', user.id)
         .maybeSingle();
@@ -95,8 +96,10 @@ export default function AppQuotePreview() {
           email: cs.email ?? cs.company_email ?? s.company_email,
           phone: cs.phone ?? cs.company_phone ?? s.company_phone,
           address: cs.address ?? cs.company_address ?? s.company_address,
-          iban: cs.iban ?? cs.payment_iban ?? s.payment_iban,
-          mbway: cs.mbway ?? cs.payment_mbway ?? s.payment_mbway,
+          ...paymentInfo(cs, s),
+          license: cs.license,
+          default_signer: cs.default_signer ?? s.default_signer,
+          quote_number_prefix: cs.quote_number_prefix ?? s.quote_number_prefix,
         },
         client: { name: cl.name, email: cl.email, phone: cl.phone, address: cl.address },
         services: (q.services as any) || [],

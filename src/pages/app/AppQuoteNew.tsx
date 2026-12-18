@@ -5,6 +5,7 @@ import { CollapsibleSection } from '@/components/app/CollapsibleSection';
 import { QuoteAttachments } from '@/components/app/QuoteAttachments';
 import { Image as ImageIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { companySnapshot } from '@/lib/companySnapshot';
 import { useAppAuth } from '@/hooks/useAppAuth';
 import { useSubscription } from '@/hooks/useSubscription';
 import { FeatureGate } from '@/components/app/FeatureGate';
@@ -48,7 +49,7 @@ export default function AppQuoteNew() {
   const [photoCount, setPhotoCount] = useState(0);
 
   // Company snapshot (from settings)
-  const [company, setCompany] = useState({ name: '', email: '', phone: '', address: '', nif: '', iban: '', mbway: '', description: '' });
+  const [company, setCompany] = useState(companySnapshot({}));
 
   // Clients
   const [clients, setClients] = useState<ClientRow[]>([]);
@@ -94,22 +95,14 @@ export default function AppQuoteNew() {
     if (!user) return;
     void (async () => {
       const [{ data: settings }, { data: cs }, { data: tpl }] = await Promise.all([
-        supabase.from('app_user_settings').select('full_name, company_name, company_nif, company_email, company_phone, company_address, payment_iban, payment_mbway, company_description, default_payment_terms, payment_term_templates' as any).eq('user_id', user.id).maybeSingle(),
+        supabase.from('app_user_settings').select('full_name, company_name, company_nif, company_email, company_phone, company_address, payment_iban, payment_mbway, company_description, default_payment_terms, payment_term_templates, company_license, company_postal_code, company_city, payment_holder, payment_other, default_signer, quote_number_prefix, show_iban, show_mbway, payment_reference_required, default_layout').eq('user_id', user.id).maybeSingle(),
         supabase.from('app_clients').select('id, name, email, phone, address').order('name'),
         supabase.from('quote_templates').select('id, name, unit, default_price').eq('is_active', true),
       ]);
       if (settings) {
         const s = settings as any;
-        setCompany({
-          name: s.company_name || s.full_name || '',
-          nif: s.company_nif || '',
-          email: s.company_email || '',
-          phone: s.company_phone || '',
-          address: s.company_address || '',
-          iban: s.payment_iban || '',
-          mbway: s.payment_mbway || '',
-          description: s.company_description || '',
-        });
+        setCompany(companySnapshot(s));
+        if (!editId) setLayout(parseLayout(s.default_layout));
         setCompanyConfigured(!!(s.company_name || s.company_nif || s.company_email));
         const tpls: CustomPaymentTemplate[] = Array.isArray(s.payment_term_templates) ? s.payment_term_templates : [];
         setPaymentTemplates(tpls);
@@ -301,7 +294,7 @@ export default function AppQuoteNew() {
         client_id: selectedClientId,
         title: title.trim() || 'Orçamento',
         client_snapshot: selectedClient as any,
-        company_snapshot: { ...prevSnap, ...(company.description ? { description: company.description } : {}), layout, extras: null, vat_regime: vatRegime } as any,
+        company_snapshot: { ...prevSnap, ...(company.description ? { description: company.description } : {}), license: company.license, show_iban: company.show_iban, show_mbway: company.show_mbway, payment_holder: company.payment_holder, payment_other: company.payment_other, payment_reference_required: company.payment_reference_required, default_signer: company.default_signer, quote_number_prefix: company.quote_number_prefix, layout, extras: null, vat_regime: vatRegime } as any,
         services: services as any,
         notes: notes.trim() || null,
         payment_terms: paymentTerms as any,

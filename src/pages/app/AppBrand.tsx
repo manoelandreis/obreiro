@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { MobileSheetSelect, type SheetSelectOption } from '@/components/app/MobileSheetSelect';
 import {
   Upload,
@@ -91,6 +92,7 @@ export default function AppBrand() {
   const [companyAddress, setCompanyAddress] = useState('');
   const [paymentMbway, setPaymentMbway] = useState('');
   const [paymentIban, setPaymentIban] = useState('');
+  const [extraSettings, setExtraSettings] = useState({ company_license: '', company_postal_code: '', company_city: '', payment_holder: '', payment_other: '', default_signer: '', quote_number_prefix: 'ORC', show_iban: true, show_mbway: true, payment_reference_required: false, default_layout: 'classic' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -126,12 +128,13 @@ export default function AppBrand() {
       const { data } = await supabase
         .from('app_user_settings')
         .select(
-          'logo_url, logo_kind, logo_height, logo_bg, brand_color_primary, brand_color_accent, company_description, company_terms, quote_validity_days, company_name, company_nif, company_email, company_phone, company_address, payment_mbway, payment_iban, default_payment_terms, payment_term_templates, terms_templates' as any
+          'logo_url, logo_kind, logo_height, logo_bg, brand_color_primary, brand_color_accent, company_description, company_terms, quote_validity_days, company_name, company_nif, company_email, company_phone, company_address, payment_mbway, payment_iban, default_payment_terms, payment_term_templates, terms_templates, company_license, company_postal_code, company_city, payment_holder, payment_other, default_signer, quote_number_prefix, show_iban, show_mbway, payment_reference_required, default_layout' as any
         )
         .eq('user_id', user.id)
         .maybeSingle();
       if (data) {
         const d: any = data;
+        setExtraSettings(previous => Object.fromEntries(Object.entries(previous).map(([key, fallback]) => [key, d[key] ?? fallback])) as typeof previous);
         setLogoUrl(d.logo_url ?? null);
         if (d.logo_url) setLogoPreview(await loadSignedUrl(d.logo_url));
         setLogoKind((d.logo_kind as LogoKind) ?? 'icon');
@@ -259,6 +262,7 @@ export default function AppBrand() {
         {
           user_id: user.id,
           company_name: companyName.trim() || null,
+          ...Object.fromEntries(Object.entries(extraSettings).map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value])),
           company_nif: companyNif.trim() || null,
           company_email: companyEmail.trim() || null,
           company_phone: companyPhone.trim() || null,
@@ -394,6 +398,8 @@ export default function AppBrand() {
           </div>
         </Subsection>
 
+        <div><Label htmlFor="company-license">Licença / Alvará</Label><Input id="company-license" value={extraSettings.company_license} onChange={e => setExtraSettings({ ...extraSettings, company_license: e.target.value })} maxLength={120} /></div>
+
         <Subsection title="Contactos" description="Como os clientes podem entrar em contacto consigo.">
           <div className="grid md:grid-cols-2 gap-4">
             <div>
@@ -443,6 +449,11 @@ export default function AppBrand() {
           </div>
         </Subsection>
 
+        <div className="grid md:grid-cols-2 gap-4">
+          <div><Label htmlFor="company-postal-code">Código postal</Label><Input id="company-postal-code" value={extraSettings.company_postal_code} onChange={e => setExtraSettings({ ...extraSettings, company_postal_code: e.target.value })} placeholder="1000-001" maxLength={20} /></div>
+          <div><Label htmlFor="company-city">Localidade</Label><Input id="company-city" value={extraSettings.company_city} onChange={e => setExtraSettings({ ...extraSettings, company_city: e.target.value })} maxLength={120} /></div>
+        </div>
+
         <Subsection title="Métodos de pagamento" description="Aparecem nos orçamentos para o cliente poder pagar diretamente.">
           <div className="grid md:grid-cols-2 gap-4">
             <div>
@@ -467,6 +478,7 @@ export default function AppBrand() {
               {companyErrors.mbway
                 ? <p className="text-xs text-destructive mt-1">{companyErrors.mbway}</p>
                 : <p className="text-xs text-muted-foreground mt-1">Número de telemóvel português associado ao MBWay.</p>}
+              <div className="flex items-center gap-2 mt-3"><Switch id="show-mbway" checked={extraSettings.show_mbway} onCheckedChange={v => setExtraSettings({ ...extraSettings, show_mbway: v })} /><Label htmlFor="show-mbway">Mostrar MBWAY nos orçamentos</Label></div>
             </div>
             <div>
               <Label htmlFor="payment-iban">IBAN</Label>
@@ -488,8 +500,20 @@ export default function AppBrand() {
               {companyErrors.iban
                 ? <p className="text-xs text-destructive mt-1">{companyErrors.iban}</p>
                 : <p className="text-xs text-muted-foreground mt-1">IBAN para transferência bancária.</p>}
+              <div className="flex items-center gap-2 mt-3"><Switch id="show-iban" checked={extraSettings.show_iban} onCheckedChange={v => setExtraSettings({ ...extraSettings, show_iban: v })} /><Label htmlFor="show-iban">Mostrar IBAN nos orçamentos</Label></div>
 
             </div>
+            <div><Label htmlFor="payment-holder">Titular da conta</Label><Input id="payment-holder" value={extraSettings.payment_holder} onChange={e => setExtraSettings({ ...extraSettings, payment_holder: e.target.value })} maxLength={160} /></div>
+            <div><Label htmlFor="payment-other">Outros métodos de pagamento</Label><Input id="payment-other" value={extraSettings.payment_other} onChange={e => setExtraSettings({ ...extraSettings, payment_other: e.target.value })} maxLength={300} /></div>
+          </div>
+          <div className="flex items-center gap-2"><Switch id="payment-reference-required" checked={extraSettings.payment_reference_required} onCheckedChange={v => setExtraSettings({ ...extraSettings, payment_reference_required: v })} /><Label htmlFor="payment-reference-required">Pedir referência do orçamento no pagamento</Label></div>
+        </Subsection>
+
+        <Subsection title="Preferências dos orçamentos">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div><Label htmlFor="default-signer">Signatário por omissão (PDF executivo)</Label><Input id="default-signer" value={extraSettings.default_signer} onChange={e => setExtraSettings({ ...extraSettings, default_signer: e.target.value })} maxLength={160} /></div>
+            <div><Label htmlFor="quote-number-prefix">Prefixo da referência (modelo executivo)</Label><Input id="quote-number-prefix" value={extraSettings.quote_number_prefix} onChange={e => setExtraSettings({ ...extraSettings, quote_number_prefix: e.target.value })} maxLength={20} /></div>
+            <div><Label htmlFor="default-layout">Modelo por omissão</Label><select id="default-layout" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={extraSettings.default_layout} onChange={e => setExtraSettings({ ...extraSettings, default_layout: e.target.value })}><option value="classic">Clássico</option><option value="detailed">Detalhado com separadores</option><option value="executive">Executivo</option></select></div>
           </div>
         </Subsection>
 

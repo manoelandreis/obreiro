@@ -32,7 +32,7 @@ interface Props {
   paymentTerms?: PaymentTerms | null;
   paymentAnchor?: string | null;
   vatLabel?: string;
-  paymentInfo?: { mbway?: string | null; iban?: string | null };
+  paymentInfo?: { mbway?: string | null; iban?: string | null; payment_holder?: string | null; payment_other?: string | null; payment_reference_required?: boolean };
   onClientUpdated?: () => void;
 }
 
@@ -201,6 +201,9 @@ export function QuoteWorkView({
         anchor={paymentAnchor ?? null}
         mbway={paymentInfo?.mbway}
         iban={paymentInfo?.iban}
+        payment_holder={paymentInfo?.payment_holder}
+        payment_other={paymentInfo?.payment_other}
+        payment_reference_required={paymentInfo?.payment_reference_required}
       />
 
 

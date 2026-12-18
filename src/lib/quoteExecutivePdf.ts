@@ -19,7 +19,7 @@ export function buildExecutiveHtml(q: QuoteRenderData, opts: RenderOptions): str
   const accent = hex(opts.brand?.accent, '#E8730A');
   const logo = opts.brand?.logoUrl;
   const company = q.company.name || 'A Sua Empresa';
-  const ref = `ORC-${new Date(q.createdAt).getFullYear()}`;
+  const ref = esc(`${q.company.quote_number_prefix || 'ORC'}-${new Date(q.createdAt).getFullYear()}`);
 
   const labor = q.services.reduce((a, s) => a + (s.pricePerHour || 0) * (s.hours || 0), 0);
   const materials = q.services.reduce(
@@ -34,9 +34,12 @@ export function buildExecutiveHtml(q: QuoteRenderData, opts: RenderOptions): str
   const payInfo = [
     q.company.mbway ? `MBWAY&nbsp; ${esc(q.company.mbway)}` : '',
     q.company.iban ? `IBAN&nbsp; ${esc(q.company.iban)}` : '',
+    q.company.iban && q.company.payment_holder ? `Titular&nbsp; ${esc(q.company.payment_holder)}` : '',
+    q.company.payment_other ? `Outros métodos&nbsp; ${esc(q.company.payment_other)}` : '',
+    q.company.payment_reference_required ? 'Indique a referência ou o título do orçamento no pagamento.' : '',
   ].filter(Boolean).join('<span class="dot">·</span>');
 
-  const meta = [q.company.nif ? `NIF ${esc(q.company.nif)}` : '', esc(q.company.email || ''), esc(q.company.phone || '')]
+  const meta = [q.company.nif ? `NIF ${esc(q.company.nif)}` : '', q.company.license ? `Licença / Alvará ${esc(q.company.license)}` : '', esc(q.company.email || ''), esc(q.company.phone || '')]
     .filter(Boolean).join(' · ');
 
   const footer = (page: string) => `<div class="footer"><span>${esc(company)}${q.company.nif ? ` · NIF ${esc(q.company.nif)}` : ''}</span><span>${page}Powered by <b>Obreiro</b></span></div>`;
@@ -156,7 +159,7 @@ td .m { color: var(--mut); }
     </div>
   </div>
   <div class="sign">
-    <div class="sig-co"><b>${esc(company)}</b><small>${esc(q.company.nif ? `NIF ${q.company.nif}` : '')}</small></div>
+    <div class="sig-co"><b>${esc(q.company.default_signer || company)}</b><small>${esc(q.company.nif ? `NIF ${q.company.nif}` : '')}</small></div>
     <div class="accept"><div class="label">Aceitação do cliente</div>
       <div class="two"><div class="field">Nome</div><div class="field">Data</div></div>
       <div class="field big">Assinatura</div>

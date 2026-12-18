@@ -10,7 +10,7 @@ interface ServiceItem { name: string; description?: string; pricePerHour: number
 
 export interface QuoteRenderData {
   title: string;
-  company: { name?: string; nif?: string; email?: string; phone?: string; address?: string; iban?: string; mbway?: string };
+  company: { name?: string; nif?: string; email?: string; phone?: string; address?: string; iban?: string; mbway?: string; license?: string; payment_holder?: string; payment_other?: string; payment_reference_required?: boolean; default_signer?: string; quote_number_prefix?: string };
   client: { name?: string; email?: string; phone?: string; address?: string };
   services: ServiceItem[];
   notes?: string | null;
@@ -122,10 +122,13 @@ export function buildQuoteHtml(q: QuoteRenderData, opts: RenderOptions): string 
     const paymentTerms = q.paymentTerms ?? DEFAULT_PAYMENT_TERMS;
     const parts = expandInstallments(paymentTerms, q.total, q.paymentAnchor ?? q.createdAt);
     const presetLabel = presetById(paymentTerms.preset).label;
-    const paymentInfoHtml = q.company.mbway || q.company.iban
+    const paymentInfoHtml = q.company.mbway || q.company.iban || q.company.payment_other || q.company.payment_reference_required
       ? `<div class="payment-info">
         ${q.company.mbway ? `<p>MBWAY: <strong>${esc(q.company.mbway)}</strong></p>` : ''}
         ${q.company.iban ? `<p>IBAN: <strong>${esc(q.company.iban)}</strong></p>` : ''}
+        ${q.company.iban && q.company.payment_holder ? `<p>Titular: <strong>${esc(q.company.payment_holder)}</strong></p>` : ''}
+        ${q.company.payment_other ? `<p>Outros métodos: <strong>${esc(q.company.payment_other)}</strong></p>` : ''}
+        ${q.company.payment_reference_required ? '<p>Indique a referência ou o título do orçamento no pagamento.</p>' : ''}
       </div>`
       : '';
     return `<div class="payment-block">
@@ -249,6 +252,7 @@ ${q.layout === 'detailed' ? DETAILED_PDF_CSS : ''}
       </div>
       <div class="company-meta">
         ${q.company.nif ? `<p>NIF: ${esc(q.company.nif)}</p>` : ''}
+        ${q.company.license ? `<p>Licença / Alvará: ${esc(q.company.license)}</p>` : ''}
         ${q.company.email ? `<p>${esc(q.company.email)}</p>` : ''}
         ${q.company.phone ? `<p>${esc(q.company.phone)}</p>` : ''}
         ${q.company.address ? `<p>${esc(q.company.address)}</p>` : ''}

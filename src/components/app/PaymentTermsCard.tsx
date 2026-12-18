@@ -9,16 +9,19 @@ interface Props {
   className?: string;
   mbway?: string | null;
   iban?: string | null;
+  payment_holder?: string | null;
+  payment_other?: string | null;
+  payment_reference_required?: boolean;
 }
 
 const euro = (v: number) =>
   Number(v || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' });
 
-export function PaymentTermsCard({ paymentTerms, total, anchor, className, mbway, iban }: Props) {
+export function PaymentTermsCard({ paymentTerms, total, anchor, className, mbway, iban, payment_holder, payment_other, payment_reference_required }: Props) {
   if (!paymentTerms) return null;
   const parts = expandInstallments(paymentTerms, total, anchor ?? new Date());
   const presetLabel = presetById(paymentTerms.preset).label;
-  const hasPaymentInfo = Boolean(mbway || iban);
+  const hasPaymentInfo = Boolean(mbway || iban || (iban && payment_holder) || payment_other || payment_reference_required);
 
   return (
     <Card
@@ -64,6 +67,9 @@ export function PaymentTermsCard({ paymentTerms, total, anchor, className, mbway
                 <span className="font-medium break-all">{iban}</span>
               </div>
             )}
+            {iban && payment_holder && <div>Titular: <span className="font-medium">{payment_holder}</span></div>}
+            {payment_other && <div className="whitespace-pre-wrap">Outros métodos: <span className="font-medium">{payment_other}</span></div>}
+            {payment_reference_required && <p>Indique a referência ou o título do orçamento no pagamento.</p>}
           </div>
         )}
       </CardContent>

@@ -9,6 +9,17 @@ const quote: QuoteRenderData = {
 };
 
 describe('online-aligned quote PDF', () => {
+  it('includes payment settings and PDF-only executive signer with escaped text', () => {
+    const data = { ...quote, company: { ...quote.company, payment_holder: 'Empresa <Lda>', payment_other: 'Numerário', payment_reference_required: true, default_signer: 'Ana <Silva>', quote_number_prefix: 'OBR' } };
+    const classic = buildQuoteHtml(data, { withWatermark: false, brand: null });
+    expect(classic).toContain('Empresa &lt;Lda&gt;');
+    expect(classic).toContain('Numerário');
+    expect(classic).toContain('Indique a referência');
+    expect(classic).not.toContain('Ana &lt;Silva&gt;');
+    const executive = buildQuoteHtml({ ...data, layout: 'executive' }, { withWatermark: false, brand: null });
+    expect(executive).toContain('Ana &lt;Silva&gt;');
+    expect(executive).toContain('OBR-2026');
+  });
   it('uses item rows, embedded fonts and default payment terms without a column table', () => {
     const html = buildQuoteHtml(quote, { brand: null, withWatermark: false });
     expect(html).not.toContain('<table>');

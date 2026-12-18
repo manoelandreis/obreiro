@@ -35,6 +35,8 @@ import { toast } from 'sonner';
 import { buildQuoteHtml, loadBrand, openPrintWindow, type QuoteRenderData } from '@/lib/quotePdf';
 import { duplicateQuote } from '@/lib/duplicateQuote';
 import { buildQuoteShareUrl } from '@/lib/quoteSharing';
+import { paymentInfo } from '@/lib/companySnapshot';
+import { ReceivedPaymentsCard } from '@/components/app/ReceivedPaymentsCard';
 
 import { type PaymentTerms, DEFAULT_PAYMENT_TERMS } from '@/lib/paymentTerms';
 import { vatLabel } from '@/lib/vat';
@@ -60,6 +62,7 @@ interface QuoteRow {
   expires_at: string | null;
   client_message: string | null;
   payment_terms: PaymentTerms | null;
+  payments_received: unknown;
 }
 
 interface HistoryRow { id: string; status: string; source: string; note: string | null; created_at: string }
@@ -84,6 +87,7 @@ export default function AppQuoteDetail() {
   const [showAttachments, setShowAttachments] = useState(false);
   const [photoCount, setPhotoCount] = useState(0);
   const [defaultPaymentTerms, setDefaultPaymentTerms] = useState<PaymentTerms | null>(null);
+  const [paymentSettings, setPaymentSettings] = useState<Record<string, any>>({});
 
   const publicUrl = useMemo(
     () => (quote ? `${window.location.origin}/q/${quote.public_token}` : ''),
@@ -123,11 +127,12 @@ export default function AppQuoteDetail() {
     (async () => {
       const { data } = await supabase
         .from('app_user_settings')
-        .select('default_payment_terms' as any)
+        .select('default_payment_terms, show_iban, show_mbway, payment_iban, payment_mbway, payment_holder, payment_other, payment_reference_required')
         .eq('user_id', user.id)
         .maybeSingle();
       const dpt = (data as any)?.default_payment_terms as PaymentTerms | null | undefined;
       setDefaultPaymentTerms(dpt ?? DEFAULT_PAYMENT_TERMS);
+      setPaymentSettings(data ?? {});
     })();
   }, [user]);
 
@@ -157,7 +162,7 @@ export default function AppQuoteDetail() {
     const { data: settings } = await supabase
       .from('app_user_settings')
       .select(
-        'payment_iban, payment_mbway, company_name, company_nif, company_email, company_phone, company_address' as any
+        'payment_iban, payment_mbway, company_name, company_nif, company_email, company_phone, company_address, show_iban, show_mbway, payment_holder, payment_other, payment_reference_required, default_signer, quote_number_prefix' as any
       )
       .eq('user_id', user.id)
       .maybeSingle();
@@ -191,8 +196,10 @@ export default function AppQuoteDetail() {
         email: cs.email ?? cs.company_email ?? s.company_email,
         phone: cs.phone ?? cs.company_phone ?? s.company_phone,
         address: cs.address ?? cs.company_address ?? s.company_address,
-        iban: cs.iban ?? cs.payment_iban ?? s.payment_iban,
-        mbway: cs.mbway ?? cs.payment_mbway ?? s.payment_mbway,
+        ...paymentInfo(cs, s),
+        license: cs.license,
+        default_signer: cs.default_signer ?? s.default_signer,
+        quote_number_prefix: cs.quote_number_prefix ?? s.quote_number_prefix,
       },
 
       client: { name: cl.name, email: cl.email, phone: cl.phone, address: cl.address },
@@ -415,12 +422,11 @@ export default function AppQuoteDetail() {
         notes={quote.notes}
         paymentTerms={quote.payment_terms ?? defaultPaymentTerms}
         paymentAnchor={quote.responded_at ?? quote.sent_at ?? quote.created_at}
-        paymentInfo={{
-          mbway: (quote.company_snapshot as any)?.mbway ?? (quote.company_snapshot as any)?.payment_mbway,
-          iban: (quote.company_snapshot as any)?.iban ?? (quote.company_snapshot as any)?.payment_iban,
-        }}
+        paymentInfo={paymentInfo(quote.company_snapshot || {}, paymentSettings)}
         onClientUpdated={load}
       />
+
+      {user && <ReceivedPaymentsCard quoteId={quote.id} userId={user.id} total={Number(quote.total)} value={quote.payments_received} terms={quote.payment_terms ?? defaultPaymentTerms ?? DEFAULT_PAYMENT_TERMS} onSaved={load} />}
 
       <CollapsibleSection
         icon={ImagePlus}

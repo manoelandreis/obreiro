@@ -24,9 +24,9 @@ export function ExecutiveQuoteView({ quote, logoUrl }: Props) {
   const extras = cs.extras || {};
   const services: any[] = quote.services || [];
   const company = cs.name || cs.company_name || 'A Sua Empresa';
-  const ref = `ORC-${new Date(quote.created_at).getFullYear()}`;
-  const mbway = cs.mbway ?? cs.payment_mbway;
-  const iban = cs.iban ?? cs.payment_iban;
+  const ref = `${cs.quote_number_prefix || 'ORC'}-${new Date(quote.created_at).getFullYear()}`;
+  const mbway = cs.show_mbway === false ? '' : cs.mbway ?? cs.payment_mbway;
+  const iban = cs.show_iban === false ? '' : cs.iban ?? cs.payment_iban;
 
   const labor = services.reduce((a, s) => a + (s.pricePerHour || 0) * (s.hours || 0), 0);
   const materials = services.reduce(
@@ -38,7 +38,7 @@ export function ExecutiveQuoteView({ quote, logoUrl }: Props) {
     Number(quote.total),
     quote.responded_at ?? quote.sent_at ?? quote.created_at,
   );
-  const meta = [cs.nif ? `NIF ${cs.nif}` : '', cs.email, cs.phone].filter(Boolean).join(' · ');
+  const meta = [cs.nif ? `NIF ${cs.nif}` : '', cs.license ? `Licença / Alvará ${cs.license}` : '', cs.email, cs.phone].filter(Boolean).join(' · ');
 
   return (
     <div className="space-y-5">
@@ -124,10 +124,13 @@ export function ExecutiveQuoteView({ quote, logoUrl }: Props) {
                 </div>
               ))}
             </div>
-            {(mbway || iban) && (
+            {(mbway || iban || cs.payment_other || cs.payment_reference_required) && (
               <div className="mt-3 text-xs text-muted-foreground flex flex-wrap gap-x-5 gap-y-1">
                 {mbway && <span>MBWAY <b className="font-semibold text-foreground">{mbway}</b></span>}
                 {iban && <span>IBAN <b className="font-semibold text-foreground">{iban}</b></span>}
+                {iban && cs.payment_holder && <span>Titular <b className="font-semibold text-foreground">{cs.payment_holder}</b></span>}
+                {cs.payment_other && <span>Outros métodos <b className="font-semibold text-foreground">{cs.payment_other}</b></span>}
+                {cs.payment_reference_required && <span>Indique a referência ou o título do orçamento no pagamento.</span>}
               </div>
             )}
           </div>
